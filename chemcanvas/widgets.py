@@ -794,7 +794,7 @@ class TextEdit(QDialog):
             text = self.textEdit.toPlainText()
             start = 0
         # [( subscript numbers next to alphabet or bracket
-        for m in re.finditer("([A-Za-z)\]])(\d+)", text):
+        for m in re.finditer(r"([A-Za-z)\]])(\d+)", text):
             cur.setPosition(start + m.end() - len(m.group(2)))
             cur.setPosition(start + m.end(), QTextCursor.MoveMode.KeepAnchor)
             fmt = QTextCharFormat()
