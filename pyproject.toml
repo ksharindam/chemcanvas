@@ -37,9 +37,19 @@ dynamic = [ "version" ]
 dependencies = [
   "pyqt6==6.12.1",
 ]
+optional-dependencies.dev = [
+  "pre-commit==4.7",
+  "ruff==0.17.6",
+]
 urls.Homepage = "https://ksharindam.github.io/chemcanvas"
 urls.Source = "https://github.com/ksharindam/chemcanvas"
 gui-scripts.chemcanvas = "chemcanvas.main:main"
+
+[dependency-groups]
+dev = [
+  "pre-commit==4.7",
+  "ruff==0.17.6",
+]
 
 [tool.setuptools]
 packages = [ "chemcanvas", "chemcanvas.templates" ]
@@ -47,3 +57,20 @@ package-data."chemcanvas.templates" = [ "*.cctf" ]
 package-data.chemcanvas = [ "periodic_table.csv" ]
 dynamic.version = { attr = "chemcanvas.__version__" }
 zip-safe = false
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+format.indent-style = "space"
+format.quote-style = "double"
+format.skip-magic-trailing-comma = false
+lint.select = [
+  "B", # flake8-bugbear
+  "E", # pycodestyle, errors
+  "F", # pyflakes
+  "I", # isort
+]
+lint.ignore = [
+  "E501", # a line too long
+  "F401", # do not report, nor remove imports which on first sight appear unused
+]
