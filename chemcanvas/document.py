@@ -4,21 +4,23 @@
 
 from app_data import Settings
 
+
 class Document:
-    """ This provides an interface for file format handlers. file format
+    """This provides an interface for file format handlers. file format
     handlers can read file and output a Document containing objects. Or can take
     Document and write a file format into disk.
     After reading a file, coordinates of all objects must be in pixel unit @ render dpi.
     And page size also must be converted to pixel unit.
     """
+
     def __init__(self):
         # cdxml format uses point as coordinate unit
-        self.page_size = (None, None) # in pixel
-        self.pages = [] # list of Page class
+        self.page_size = (None, None)  # in pixel
+        self.pages = []  # list of Page class
 
     @property
     def has_page_size(self):
-        return not (None in self.page_size)
+        return None not in self.page_size
 
     @property
     def pages_count(self):
@@ -26,13 +28,13 @@ class Document:
 
     @property
     def page_size_pt(self):
-        w = self.page_size[0]*72/Settings.render_dpi
-        h = self.page_size[1]*72/Settings.render_dpi
+        w = self.page_size[0] * 72 / Settings.render_dpi
+        h = self.page_size[1] * 72 / Settings.render_dpi
         return (w, h)
 
     def set_page_size_pt(self, w_pt, h_pt):
-        page_w = int(round(w_pt*Settings.render_dpi/72))
-        page_h = int(round(h_pt*Settings.render_dpi/72))
+        page_w = int(round(w_pt * Settings.render_dpi / 72))
+        page_h = int(round(h_pt * Settings.render_dpi / 72))
         self.page_size = (page_w, page_h)
 
     def set_pages_count(self, num):
@@ -43,13 +45,12 @@ class Document:
         return self.pages[-1]
 
 
-
 class Page:
     def __init__(self, doc):
-        self.doc = doc # parent Document object
+        self.doc = doc  # parent Document object
         # list of top level objects
         self.objects = []
-        self.pos = (0,0)
+        self.pos = (0, 0)
 
     @property
     def page_size_pt(self):

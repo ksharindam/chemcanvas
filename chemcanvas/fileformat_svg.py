@@ -9,9 +9,9 @@ from fileformat import *
 from fileformat_ccdx import Ccdx
 
 
-
 class Svg(FileFormat):
-    """ for read-write of editable svg file """
+    """for read-write of editable svg file"""
+
     readable_formats = [("SVG (editable)", "svg")]
     writable_formats = [("SVG (editable)", "svg")]
 
@@ -37,7 +37,6 @@ class Svg(FileFormat):
         except FileError as e:
             self.message = str(e)
             return
-
 
     def write(self, doc, filename):
         string = self.generate_string(doc)

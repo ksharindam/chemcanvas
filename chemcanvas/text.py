@@ -1,20 +1,19 @@
 # -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
-from drawing_parents import DrawableObject, Font, Align
 from app_data import Settings
-
+from drawing_parents import Align, DrawableObject, Font
 
 # ---------------------------- TEXT --------------------------------
 
+
 class Text(DrawableObject):
-    meta__undo_properties = ("x", "y", "text",
-            "font_name", "font_size", "color", "scale_val")
+    meta__undo_properties = ("x", "y", "text", "font_name", "font_size", "color", "scale_val")
     meta__scalables = ("scale_val", "x", "y")
 
     def __init__(self):
         DrawableObject.__init__(self)
-        #self.canvas = None # inherited
+        # self.canvas = None # inherited
         self.x = 0
         self.y = 0
         self.text = ""
@@ -54,16 +53,14 @@ class Text(DrawableObject):
 
         if not self.text:
             return
-        _font = Font(self.font_name, self.font_size*self.scale_val)
-        self._main_item = self.canvas.addHtmlText( self.text,
-                (self.x,self.y), font=_font, color=self.color)
+        _font = Font(self.font_name, self.font_size * self.scale_val)
+        self._main_item = self.canvas.addHtmlText(self.text, (self.x, self.y), font=_font, color=self.color)
         self.canvas.addFocusable(self._main_item, self)
         # restore focus and selection
         if focused:
             self.set_focus(True)
         if selected:
             self.set_selected(True)
-
 
     def set_focus(self, focus):
         if focus:
@@ -87,13 +84,13 @@ class Text(DrawableObject):
         if self._main_item:
             return self.canvas.itemBoundingBox(self._main_item)
         d = self.font_size * self.scale_val
-        return self.x, self.y-d, self.x+d, self.y # TODO : need replacement
+        return self.x, self.y - d, self.x + d, self.y  # TODO : need replacement
 
     def set_pos(self, x, y):
         self.x, self.y = x, y
 
     def move_by(self, dx, dy):
-        self.x, self.y = self.x+dx, self.y+dy
+        self.x, self.y = self.x + dx, self.y + dy
 
     def scale(self, scale):
         self.scale_val *= scale
@@ -104,10 +101,12 @@ class Text(DrawableObject):
     def transform_3D(self, tr):
         self.x, self.y, z = tr.transform(self.x, self.y, 0)
 
-#---------------------------- END TEXT ----------------------------------
+
+# ---------------------------- END TEXT ----------------------------------
 
 
-#------------------------------- PLUS --------------------------------
+# ------------------------------- PLUS --------------------------------
+
 
 class Plus(DrawableObject):
     meta__undo_properties = ("x", "y", "color", "scale_val")
@@ -115,7 +114,7 @@ class Plus(DrawableObject):
 
     def __init__(self):
         DrawableObject.__init__(self)
-        #self.canvas = None # inherited
+        # self.canvas = None # inherited
         self.x = 0
         self.y = 0
         self.font_name = Settings.atom_font_name
@@ -151,8 +150,9 @@ class Plus(DrawableObject):
 
         font_size = self.font_size * self.scale_val
         _font = Font(self.font_name, font_size)
-        self._main_item = self.canvas.addHtmlText("+", (self.x,self.y), font=_font,
-                    align=Align.HCenter|Align.VCenter, color=self.color)
+        self._main_item = self.canvas.addHtmlText(
+            "+", (self.x, self.y), font=_font, align=Align.HCenter | Align.VCenter, color=self.color
+        )
 
         self.canvas.addFocusable(self._main_item, self)
         # restore focus and selection
@@ -160,7 +160,6 @@ class Plus(DrawableObject):
             self.set_focus(True)
         if selected:
             self.set_selected(True)
-
 
     def set_focus(self, focus):
         if focus:
@@ -183,14 +182,14 @@ class Plus(DrawableObject):
     def bounding_box(self):
         if self._main_item:
             return self.canvas.itemBoundingBox(self._main_item)
-        d = self.font_size/2 * self.scale_val
-        return self.x-d, self.y-d, self.x+d, self.y+d
+        d = self.font_size / 2 * self.scale_val
+        return self.x - d, self.y - d, self.x + d, self.y + d
 
     def set_pos(self, x, y):
         self.x, self.y = x, y
 
     def move_by(self, dx, dy):
-        self.x, self.y = self.x+dx, self.y+dy
+        self.x, self.y = self.x + dx, self.y + dy
 
     def scale(self, scale):
         self.scale_val *= scale
@@ -201,7 +200,5 @@ class Plus(DrawableObject):
     def transform_3D(self, tr):
         self.x, self.y, z = tr.transform(self.x, self.y, 0)
 
-#---------------------------- END PLUS ----------------------------------
 
-
-
+# ---------------------------- END PLUS ----------------------------------

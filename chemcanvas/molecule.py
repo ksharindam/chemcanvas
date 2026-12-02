@@ -1,19 +1,20 @@
 # -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
-from math import cos, sin, atan2
+from math import atan2, cos, sin
 from math import pi as PI
 
-from drawing_parents import DrawableObject
-from atom import Atom
-from bond import Bond
-from graph import Graph
 import common
 import geometry as geo
+from atom import Atom
+from bond import Bond
+from drawing_parents import DrawableObject
+from graph import Graph
 from tool_helpers import find_least_crowded_place_around_atom
 
 global molecule_id_no
 molecule_id_no = 1
+
 
 class Molecule(Graph, DrawableObject):
     redraw_priority = 1
@@ -21,25 +22,25 @@ class Molecule(Graph, DrawableObject):
     meta__undo_properties = ("scale_val",)
     meta__undo_copy = ("atoms", "bonds", "delocalizations")
     meta__undo_children_to_record = ("atoms", "bonds", "delocalizations")
-    meta__same_objects = {"vertices":"atoms", "edges":"bonds"}
+    meta__same_objects = {"vertices": "atoms", "edges": "bonds"}
     meta__scalables = ("scale_val",)
 
     def __init__(self):
         DrawableObject.__init__(self)
         Graph.__init__(self)
-        self.name = "" # eg. "cyclohexane"
+        self.name = ""  # eg. "cyclohexane"
         # this makes two variable same, when we modify self.atoms, self.vertices gets modified
         self.atoms = self.vertices  # a list()
-        self.bonds = self.edges     # a set()
-        self.delocalizations = [] # delocalization ring or curves
-        self.data = None # a dict of structure data
+        self.bonds = self.edges  # a set()
+        self.delocalizations = []  # delocalization ring or curves
+        self.data = None  # a dict of structure data
         # template
         self.template_atom = None
         self.template_bond = None
-        self.category = "" # template category eg. 'Amino Acid', 'Sugar'
+        self.category = ""  # template category eg. 'Amino Acid', 'Sugar'
         # set molecule unique id
         global molecule_id_no
-        self.id = 'mol' + str(molecule_id_no)
+        self.id = "mol" + str(molecule_id_no)
         molecule_id_no += 1
         # drawing related
         self._last_used_atom = None
@@ -55,13 +56,13 @@ class Molecule(Graph, DrawableObject):
     def new_atom(self, symbol="C"):
         atom = Atom(symbol)
         self.add_atom(atom)
-        #print("added atom :", atom)
+        # print("added atom :", atom)
         return atom
 
     def new_bond(self):
         bond = Bond()
         self.add_bond(bond)
-        #print("added bond :", bond.id)
+        # print("added bond :", bond.id)
         return bond
 
     # whenever an atom or a bond is added or removed, graph cache must be cleared
@@ -85,7 +86,6 @@ class Molecule(Graph, DrawableObject):
         self.clear_cache()
         bond.molecule = None
 
-
     def add_delocalization(self, delocalization):
         self.delocalizations.append(delocalization)
         delocalization.molecule = self
@@ -101,9 +101,8 @@ class Molecule(Graph, DrawableObject):
             bond.show_delocalization = False
             bond.mark_dirty()
 
-
     def destroy_delocalization(self, delocalization):
-        """ delete delocalization completely """
+        """delete delocalization completely"""
         self.delocalizations.remove(delocalization)
         delocalization.molecule = None
         # some bonds of this delocalization may be common to other other delocalizations
@@ -115,7 +114,6 @@ class Molecule(Graph, DrawableObject):
             bond.show_delocalization = True
             bond.mark_dirty()
         delocalization.delete_from_canvas()
-
 
     def eat_molecule(self, food_mol):
         if food_mol is self:
@@ -140,9 +138,8 @@ class Molecule(Graph, DrawableObject):
         if food_mol.canvas:
             food_mol.canvas.removeObject(food_mol)
 
-
     def split_fragments(self):
-        """ convert each fragments into different molecules if it is broken molecule """
+        """convert each fragments into different molecules if it is broken molecule"""
         new_mols = []
         frags = list(self.get_connected_components())
         for frag in frags[1:]:
@@ -168,55 +165,53 @@ class Molecule(Graph, DrawableObject):
                         break
         return new_mols
 
-
-    def find_place( self, a, distance, added_order=1):
+    def find_place(self, a, distance, added_order=1):
         """tries to find accurate place for next atom around atom 'a',
         returns x,y and list of ids of 'items' found there for overlap, those atoms are not bound to id"""
         neighbors = a.neighbors
-        if len( neighbors) == 0:
-          x = a.x + cos( PI/6) *distance
-          y = a.y - sin( PI/6) *distance
-        elif len( neighbors) == 1:
-          neigh = neighbors[0]
-          if a.bonds[0].order != 3 and added_order != 3:
-            # we add a single bond to atom with a single bond
-            if a == self._last_used_atom or len( neigh.neighbors) != 2:
-              # the user has either deleted the last added bond and wants it to be on the other side
-              # or it is simply impossible to define a transoid configuration
-              self._sign = -self._sign
-              x = a.x + cos( get_angle( a, neighbors[0]) + self._sign*2*PI/3) *distance
-              y = a.y + sin( get_angle( a, neighbors[0]) + self._sign*2*PI/3) *distance
+        if len(neighbors) == 0:
+            x = a.x + cos(PI / 6) * distance
+            y = a.y - sin(PI / 6) * distance
+        elif len(neighbors) == 1:
+            neigh = neighbors[0]
+            if a.bonds[0].order != 3 and added_order != 3:
+                # we add a single bond to atom with a single bond
+                if a == self._last_used_atom or len(neigh.neighbors) != 2:
+                    # the user has either deleted the last added bond and wants it to be on the other side
+                    # or it is simply impossible to define a transoid configuration
+                    self._sign = -self._sign
+                    x = a.x + cos(get_angle(a, neighbors[0]) + self._sign * 2 * PI / 3) * distance
+                    y = a.y + sin(get_angle(a, neighbors[0]) + self._sign * 2 * PI / 3) * distance
+                else:
+                    # we would add the new bond transoid
+                    neighs2 = neigh.neighbors
+                    neigh2 = (neighs2[0] == a) and neighs2[1] or neighs2[0]
+                    x = a.x + cos(get_angle(a, neigh) + self._sign * 2 * PI / 3) * distance
+                    y = a.y + sin(get_angle(a, neigh) + self._sign * 2 * PI / 3) * distance
+                    side = geo.line_get_side_of_point((neigh.x, neigh.y, a.x, a.y), (x, y))
+                    if side == geo.line_get_side_of_point((neigh.x, neigh.y, a.x, a.y), (neigh2.x, neigh2.y)):
+                        self._sign = -self._sign
+                        x = a.x + cos(get_angle(a, neigh) + self._sign * 2 * PI / 3) * distance
+                        y = a.y + sin(get_angle(a, neigh) + self._sign * 2 * PI / 3) * distance
+                    self._last_used_atom = a
             else:
-              # we would add the new bond transoid
-              neighs2 = neigh.neighbors
-              neigh2 = (neighs2[0] == a) and neighs2[1] or neighs2[0]
-              x = a.x + cos( get_angle( a, neigh) + self._sign*2*PI/3) *distance
-              y = a.y + sin( get_angle( a, neigh) + self._sign*2*PI/3) *distance
-              side = geo.line_get_side_of_point( (neigh.x,neigh.y,a.x,a.y), (x,y))
-              if side == geo.line_get_side_of_point(  (neigh.x,neigh.y,a.x,a.y), (neigh2.x,neigh2.y)):
-                self._sign = -self._sign
-                x = a.x + cos( get_angle( a, neigh) + self._sign*2*PI/3) *distance
-                y = a.y + sin( get_angle( a, neigh) + self._sign*2*PI/3) *distance
-              self._last_used_atom = a
-          else:
-            x = a.x + cos( get_angle( a, neighbors[0]) + PI) *distance
-            y = a.y + sin( get_angle( a, neighbors[0]) + PI) *distance
+                x = a.x + cos(get_angle(a, neighbors[0]) + PI) * distance
+                y = a.y + sin(get_angle(a, neighbors[0]) + PI) * distance
         # more than one neighbors
         else:
-          x, y = find_least_crowded_place_around_atom(a, distance)
+            x, y = find_least_crowded_place_around_atom(a, distance)
         return x, y
-
 
     def bounding_box(self):
         bboxes = []
         for atom in self.atoms:
-            bboxes.append( atom.bounding_box())
-        return common.bbox_of_bboxes( bboxes)
+            bboxes.append(atom.bounding_box())
+        return common.bbox_of_bboxes(bboxes)
 
     def deepcopy(self):
         obj_map = {}
         new_mol = Molecule()
-        #new_mol.canvas = self.canvas
+        # new_mol.canvas = self.canvas
 
         for atom in self.atoms:
             new_atom = atom.copy()
@@ -241,20 +236,19 @@ class Molecule(Graph, DrawableObject):
             new_mol.template_bond = obj_map[self.template_bond.id]
         return new_mol
 
-
     def handle_overlap(self):
-        """ Merge overlapped atoms and bonds in this molecule.
+        """Merge overlapped atoms and bonds in this molecule.
         To handle overlap with two different molecules,
-        call Molecule.eat_molecule() before calling this function """
+        call Molecule.eat_molecule() before calling this function"""
         to_process = self.atoms[:]
         replacement_dict = {}
 
         while len(to_process):
-            a1 = to_process.pop(0) # the overlapped atom
+            a1 = to_process.pop(0)  # the overlapped atom
             i = 0
             while i < len(to_process):
                 a2 = to_process[i]
-                if abs(a2.x-a1.x)<=2 and abs(a2.y-a1.y)<=2:
+                if abs(a2.x - a1.x) <= 2 and abs(a2.y - a1.y) <= 2:
                     replacement_dict[a2] = a1
                     to_process.pop(i)
                     # handle bonds
@@ -273,7 +267,7 @@ class Molecule(Graph, DrawableObject):
 
         # handle delocalizations
         for deloc in self.delocalizations:
-            for i,atom in enumerate(deloc.atoms):
+            for i, atom in enumerate(deloc.atoms):
                 if atom in replacement_dict:
                     deloc.atoms[i] = replacement_dict[atom]
 
@@ -299,104 +293,105 @@ class Molecule(Graph, DrawableObject):
     def remove_stereochemistry(self, st):
         self.stereochemistry.remove(st)
 
-#    def transform(self, tr):
-#        pass
+    #    def transform(self, tr):
+    #        pass
 
     def scale(self, scale):
         self.scale_val *= scale
 
-
-    def detect_stereochemistry_from_coords( self, omit_rings=True):
+    def detect_stereochemistry_from_coords(self, omit_rings=True):
         # double bonds
         # detect clusters of double bonds
         double_paths = []
         processed = set()
         for e in self.edges:
             if e.order == 2 and e not in processed:
-                if omit_rings and not self.is_edge_a_bridge( e):
+                if omit_rings and not self.is_edge_a_bridge(e):
                     continue
                 path = [e]
-                add_neighbor_double_bonds( e, path)
-                if len( path) % 2:# odd
-                    double_paths.append( path)
-                    processed |= set( path)
+                add_neighbor_double_bonds(e, path)
+                if len(path) % 2:  # odd
+                    double_paths.append(path)
+                    processed |= set(path)
         # detect config on these paths
         for path in double_paths:
             vertices = []
             for bond in path:
-                vertices.extend( bond.vertices)
+                vertices.extend(bond.vertices)
             ends = [v for v in vertices if vertices.count(v) == 1]
-            if len( ends) != 2: # two ends is the only thing we are prepared to handle
+            if len(ends) != 2:  # two ends is the only thing we are prepared to handle
                 continue
             end1, end2 = ends
             # set stereochemistry for all neighbors of both ends
-            for e1,n1 in end1.get_neighbor_edge_pairs():
-                plane1 = geo.plane_normal_from_3_points( (n1.x,n1.y,n1.z),(end1.x,end1.y,end1.z),(end2.x,end2.y,end2.z))
+            for e1, n1 in end1.get_neighbor_edge_pairs():
+                plane1 = geo.plane_normal_from_3_points(
+                    (n1.x, n1.y, n1.z), (end1.x, end1.y, end1.z), (end2.x, end2.y, end2.z)
+                )
                 if plane1 == None:
-                    continue # some coords were missing
-                if not e1 in path:
-                    for e2,n2 in end2.get_neighbor_edge_pairs():
-                        if not e2 in path:
-                            plane2 = geo.plane_normal_from_3_points( (end1.x,end1.y,end1.z),(end2.x,end2.y,end2.z),(n2.x,n2.y,n2.z))
-                            #cos_angle = geo.same_or_oposite_side( plane1, plane2)
-                            cos_angle = geo.angle_between_planes( plane1, plane2)
+                    continue  # some coords were missing
+                if e1 not in path:
+                    for e2, n2 in end2.get_neighbor_edge_pairs():
+                        if e2 not in path:
+                            plane2 = geo.plane_normal_from_3_points(
+                                (end1.x, end1.y, end1.z), (end2.x, end2.y, end2.z), (n2.x, n2.y, n2.z)
+                            )
+                            # cos_angle = geo.same_or_oposite_side( plane1, plane2)
+                            cos_angle = geo.angle_between_planes(plane1, plane2)
                             if cos_angle < 0:
                                 value = StereoChemistry.TRANS
                             else:
                                 value = StereoChemistry.CIS
-                            if len( path) == 1:
+                            if len(path) == 1:
                                 center = path[0]
                             else:
                                 center = None
-                            refs = [n1,end1,end2,n2]
+                            refs = [n1, end1, end2, n2]
                             st = StereoChemistry(center, value, refs)
                             to_remove = None
                             to_add = None
                             for st1 in self.stereochemistry:
-                                if set( st1.references) == set( st.references):
+                                if set(st1.references) == set(st.references):
                                     if st.value == st1.value:
                                         break
                                     else:
                                         to_remove = st1
                                         break
                             else:
-                                self.add_stereochemistry( st)
+                                self.add_stereochemistry(st)
                             if to_remove:
-                                self.remove_stereochemistry( to_remove)
-
+                                self.remove_stereochemistry(to_remove)
 
     def _get_atoms_possible_aromatic_electrons(self, at, ring):
         out = set()
-        accept_cation = {'N', 'P', 'O', 'S', 'Se'}
-        if at.charge > 0 and at.symbol not in accept_cation:# can contribute vacant p-orbital
-            out.add( 0)
-        elif at.charge < 0:# negative charge can contribute lone pair
-            out.add( 2)
+        accept_cation = {"N", "P", "O", "S", "Se"}
+        if at.charge > 0 and at.symbol not in accept_cation:  # can contribute vacant p-orbital
+            out.add(0)
+        elif at.charge < 0:  # negative charge can contribute lone pair
+            out.add(2)
         if at.symbol in accept_cation and not at.charge > 0:
-            out.add( 2)
-        if at.symbol in ('B','Al'):# has vacant p-orbital
-            out.add( 0)
+            out.add(2)
+        if at.symbol in ("B", "Al"):  # has vacant p-orbital
+            out.add(0)
         for b, a in at.get_neighbor_edge_pairs():
             if b.order > 1 and (a in ring or "delocalized" in b.properties_):
-                out.add( 1)
+                out.add(1)
             elif b.order > 1:
-                out.add( 0)
-        return tuple( out)
+                out.add(0)
+        return tuple(out)
 
-
-    def localize_aromatic_bonds( self):
-        """ localizes aromatic bonds (does not relocalize already localized ones) """
+    def localize_aromatic_bonds(self):
+        """localizes aromatic bonds (does not relocalize already localized ones)"""
         # it helps to check whether it was aromatic before bond type is changed
         for b in self.bonds:
-            if b.type=="delocalized":
-                b.properties_["delocalized"]=1
+            if b.type == "delocalized":
+                b.properties_["delocalized"] = 1
 
         erings = self.get_smallest_independent_cycles_e()
         # filter off rings without aromatic bonds
-        erings = filter( lambda x: len( [b for b in x if b.type=="delocalized"]), erings)
-        rings = list(map( self.edge_subgraph_to_vertex_subgraph, erings))
+        erings = filter(lambda x: len([b for b in x if b.type == "delocalized"]), erings)
+        rings = list(map(self.edge_subgraph_to_vertex_subgraph, erings))
         # sort rings
-        rings.sort( key=lambda x: len(x)%2, reverse=True) # odd size rings first
+        rings.sort(key=lambda x: len(x) % 2, reverse=True)  # odd size rings first
         last_rings = []
         while rings:
             # we have to continue with the neighbor rings of the last_ring (or the rings before)
@@ -404,56 +399,64 @@ class Molecule(Graph, DrawableObject):
             if last_rings:
                 aring = None
                 while last_rings:
-                    last_ring = last_rings.pop( -1)
+                    last_ring = last_rings.pop(-1)
                     for ring in rings:
                         intersection = ring & last_ring
                         if intersection:
                             aring = ring
-                            last_rings.append( last_ring)
+                            last_rings.append(last_ring)
                             break
                     if aring:
                         break
                 if not aring:
                     aring = rings.pop(0)
                 else:
-                    rings.remove( aring)
+                    rings.remove(aring)
             else:
                 aring = rings.pop(0)
-            last_rings.append( aring)
+            last_rings.append(aring)
             # convert ring from set to list
-            aring = self.sort_vertices_in_path( aring, start_from=intersection and intersection.pop() or None)
+            aring = self.sort_vertices_in_path(aring, start_from=intersection and intersection.pop() or None)
             # taken from mark_aromatic_bonds
-            els = [self._get_atoms_possible_aromatic_electrons( a, aring) for a in aring]
+            els = [self._get_atoms_possible_aromatic_electrons(a, aring) for a in aring]
             if () in els:
                 continue  # misuse of aromatic bonds (e.g. by smiles) or e.g. tetrahydronaphtalene
-            for comb in common.gen_combinations_of_series( els):
-                if sum( comb) % 4 == 2:
-                    aring.append( aring[0])
-                    comb.append( comb[0])
+            for comb in common.gen_combinations_of_series(els):
+                if sum(comb) % 4 == 2:
+                    aring.append(aring[0])
+                    comb.append(comb[0])
                     # at first we process the bonds that are surely single (like C-S-C in thiophene)
                     already_set = None
-                    for i in range( len( aring) -1):
-                        if comb[i] + comb[i+1] != 2:
+                    for i in range(len(aring) - 1):
+                        if comb[i] + comb[i + 1] != 2:
                             # these bonds must be single
-                            b = aring[i].get_edge_leading_to( aring[i+1])
+                            b = aring[i].get_edge_leading_to(aring[i + 1])
                             b.type = "single"
                             already_set = i
                     if already_set != None:
                         # we reorder the comb and aring to start from the already set bonds
                         j = already_set + 1
-                        aring = aring[j:len(aring)] + aring[1:j]
-                        aring.insert( 0, aring[-1])
-                        comb = comb[j:len(comb)] + comb[1:j]
-                        comb.insert( 0, comb[-1])
+                        aring = aring[j : len(aring)] + aring[1:j]
+                        aring.insert(0, aring[-1])
+                        comb = comb[j : len(comb)] + comb[1:j]
+                        comb.insert(0, comb[-1])
                     i = 0
-                    while i+1 < len( aring):
-                        if comb[i] + comb[i+1] == 2:
-                            b = aring[i].get_edge_leading_to( aring[i+1])
-                            assert b != None # should be
+                    while i + 1 < len(aring):
+                        if comb[i] + comb[i + 1] == 2:
+                            b = aring[i].get_edge_leading_to(aring[i + 1])
+                            assert b != None  # should be
                             # to assure alternating bonds
-                            bs1 = [bo for bo in aring[i].neighbor_edges if bo.type=="double" and "delocalized" in bo.properties_ and bo!=b]
-                            bs2 = [bo for bo in aring[i+1].neighbor_edges if bo.type=="double" and "delocalized" in bo.properties_ and bo!=b]
-                            if len( bs1) == 0 and len( bs2) == 0:
+                            bs1 = [
+                                bo
+                                for bo in aring[i].neighbor_edges
+                                if bo.type == "double" and "delocalized" in bo.properties_ and bo != b
+                            ]
+                            bs2 = [
+                                bo
+                                for bo in aring[i + 1].neighbor_edges
+                                if bo.type == "double" and "delocalized" in bo.properties_ and bo != b
+                            ]
+                            if len(bs1) == 0 and len(bs2) == 0:
                                 b.type = "double"
                             else:
                                 b.type = "single"
@@ -464,36 +467,42 @@ class Molecule(Graph, DrawableObject):
         for b in self.bonds:
             try:
                 del b.properties_["delocalized"]
-            except: pass
+            except:
+                pass
 
         self.localize_fake_aromatic_bonds()
 
-
-    def localize_fake_aromatic_bonds( self):
-        """ for those that are not aromatic but marked as delocalized
-        (it is for instance possible to misuse 'cccc' in smiles to create butadiene) """
+    def localize_fake_aromatic_bonds(self):
+        """for those that are not aromatic but marked as delocalized
+        (it is for instance possible to misuse 'cccc' in smiles to create butadiene)"""
         to_go = [b for b in self.bonds if b.type == "delocalized"]
 
         processed = []
         for b in to_go:
-            if not min( [a.free_valency for a in b.vertices]):
+            if not min([a.free_valency for a in b.vertices]):
                 b.set_type("single")
-                processed.append( b)
-        to_go = common.difference( to_go, processed)
+                processed.append(b)
+        to_go = common.difference(to_go, processed)
 
         while to_go:
             # find the right bond
             b = None
             for bo in to_go:
                 bs1, bs2 = bo.neighbor_edges2
-                if not bs1 or len( [e for e in bs1 if e.order < 2]) > 0 and len( [e for e in bs1 if e.order == 2]) == 0 \
-                   or not bs2 or len( [e for e in bs2 if e.order < 2]) > 0 and len( [e for e in bs2 if e.order == 2]) == 0:
+                if (
+                    not bs1
+                    or len([e for e in bs1 if e.order < 2]) > 0
+                    and len([e for e in bs1 if e.order == 2]) == 0
+                    or not bs2
+                    or len([e for e in bs2 if e.order < 2]) > 0
+                    and len([e for e in bs2 if e.order == 2]) == 0
+                ):
                     b = bo
                     break
                 # new start for iteration
             if not b:
                 for bo in self.edges:
-                    if not [e for e in bo.neighbor_edges if e.type!="delocalized"]:
+                    if not [e for e in bo.neighbor_edges if e.type != "delocalized"]:
                         b = bo
                         break
             if not b:
@@ -507,24 +516,18 @@ class Molecule(Graph, DrawableObject):
             to_go = [b for b in self.bonds if b.type == "delocalized"]
 
 
-
-
-def add_neighbor_double_bonds( bond, path):
+def add_neighbor_double_bonds(bond, path):
     for _e in bond.neighbor_edges:
-        if _e.type=="double" and _e not in path:
-            path.append( _e)
-            add_neighbor_double_bonds( _e, path)
-
+        if _e.type == "double" and _e not in path:
+            path.append(_e)
+            add_neighbor_double_bonds(_e, path)
 
 
 def get_angle(a1, a2):
-    """ angle between x-axis and a1-a2 line """
+    """angle between x-axis and a1-a2 line"""
     a = a2.x - a1.x
     b = a2.y - a1.y
-    return atan2( b, a)
-
-
-
+    return atan2(b, a)
 
 
 class StereoChemistry:
@@ -543,10 +546,8 @@ class StereoChemistry:
         self.center = center
         self.references = references
 
-    def get_other_end( self, ref):
-        if not ref in self.references:
+    def get_other_end(self, ref):
+        if ref not in self.references:
             raise ValueError("submitted object is not referenced in this stereochemistry object.")
         ref1, _r1, _r2, ref2 = self.references
         return ref is ref1 and ref2 or ref1
-
-
