@@ -23,4 +23,3 @@ if [ $? -eq 0 ]; then
 else
     echo "Failed to compile resources"
 fi
-
