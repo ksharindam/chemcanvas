@@ -53,7 +53,7 @@ class Smiles(FileFormat):
 
     def read(self, filename):
         self.reset_status()
-        with open(filename, "r") as f:
+        with open(filename) as f:
             mol = self.get_molecule(f.read())  # newline and whitespaces are handled here
             if not mol:
                 return
@@ -354,7 +354,7 @@ class Smiles(FileFormat):
         if not string:
             return
         try:
-            with io.open(filename, "w", encoding="utf-8") as out_file:
+            with open(filename, "w", encoding="utf-8") as out_file:
                 out_file.write(string)
             self.status = "ok"
             return

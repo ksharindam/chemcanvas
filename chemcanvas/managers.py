@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
 import csv
@@ -142,7 +141,7 @@ class AutosaveManager(QObject):
             lockfile.unlock()
             # load autosave info
             try:
-                with open(self.autosave_dir + f"/autosaves-{uid}.csv", "r") as csvfile:
+                with open(self.autosave_dir + f"/autosaves-{uid}.csv") as csvfile:
                     reader = csv.reader(csvfile)
                     for row in reader:
                         metadata.append([uid] + row)

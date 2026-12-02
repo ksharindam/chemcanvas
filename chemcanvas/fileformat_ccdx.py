@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2024-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
 import io
@@ -394,7 +393,7 @@ class Ccdx(FileFormat):
         if not string:
             return
         try:
-            with io.open(filename, "w", encoding="utf-8") as out_file:
+            with open(filename, "w", encoding="utf-8") as out_file:
                 out_file.write(string)
             return
         except:

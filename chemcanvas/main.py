@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
 
@@ -924,7 +923,7 @@ class Window(QMainWindow, Ui_MainWindow):
         try:
             svg = App.canvas.getSvg()
             # save file
-            with io.open(filename, "w", encoding="utf-8") as svg_file:
+            with open(filename, "w", encoding="utf-8") as svg_file:
                 svg_file.write(svg)
         except Exception as e:
             self.showException(e)
