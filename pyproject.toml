@@ -1,20 +1,49 @@
-# see https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
 [build-system]
 build-backend = "setuptools.build_meta"
-requires = ["setuptools"]
-
-[tool.setuptools.dynamic]
-version = {attr = "chemcanvas.__version__"}
+requires = [
+  "pyqt6==6.12.1",
+  "setuptools==84.2.1",
+  "wheel==0.48",
+]
 
 [project]
 name = "chemcanvas"
-authors = [
-    {name = "Arindam Chaudhuri", email = "arindamsoft94@gmail.com"},
-]
+description = "A very intuitive 2D chemical structure drawing tool"
+readme = "README.md"
 license = "GPL-3.0-or-later"
-requires-python = ">=3.8"
+license-files = [ "LICENSE" ]
+authors = [
+  { name = "Arindam Chaudhuri", email = "arindamsoft94@gmail.com" },
+]
+requires-python = ">=3.11"
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: X11 Applications :: Qt",
+  "Intended Audience :: Education",
+  "Intended Audience :: Science/Research",
+  "Natural Language :: English",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Scientific/Engineering :: Chemistry",
+]
+dynamic = [ "version" ]
+dependencies = [
+  "pyqt6==6.12.1",
+]
+urls.Homepage = "https://ksharindam.github.io/chemcanvas"
+urls.Source = "https://github.com/ksharindam/chemcanvas"
+gui-scripts.chemcanvas = "chemcanvas.main:main"
 
-dynamic = ["version"]
-
-[project.gui-scripts]
-chemcanvas = "chemcanvas.main:main"
+[tool.setuptools]
+packages = [ "chemcanvas", "chemcanvas.templates" ]
+package-data."chemcanvas.templates" = [ "*.cctf" ]
+package-data.chemcanvas = [ "periodic_table.csv" ]
+dynamic.version = { attr = "chemcanvas.__version__" }
+zip-safe = false

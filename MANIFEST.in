@@ -1,2 +1,4 @@
-include chemcanvas/templates/*
-include chemcanvas/periodic_table.csv
+include data/mainwindow.ui
+include data/chemcanvas.desktop
+include data/chemcanvas.svg
+include data/chemcanvas-mime.xml

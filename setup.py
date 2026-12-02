@@ -1,50 +1,40 @@
-from setuptools import setup
-from setuptools.command.install import install
-try:
-    from setuptools.command.bdist_wheel import bdist_wheel
-except:
-    from wheel.bdist_wheel import bdist_wheel
-from shutil import which
-from subprocess import check_call
+import os
 import platform
+import subprocess
+import sys
+
+from setuptools import setup
+from setuptools.command.build_py import build_py
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
-def prepare_install():
-    """ preinstall codes to run"""
-    if which("pyuic6"):
-        check_call("pyuic6 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui".split())
-    else:
-        check_call("pyuic5 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui".split())
+def generate_ui():
+    ui = os.path.join(ROOT, "data", "mainwindow.ui")
+    out = os.path.join(ROOT, "chemcanvas", "ui_mainwindow.py")
+    for binding in ("PyQt6", "PyQt5"):
+        try:
+            __import__(binding + ".uic")
+        except ImportError:
+            continue
+        subprocess.check_call([sys.executable, "-m", binding + ".uic.pyuic", "-o", out, ui])
+        return
+    raise RuntimeError("PyQt6 (or PyQt5) is required to compile data/mainwindow.ui")
 
-# allows to run commands before 'setup.py install' (used by dh-python)
-class Install(install):
+
+class BuildPy(build_py):
     def run(self):
-        prepare_install()
-        install.run(self)
-
-# allows to run commands before building wheel
-class BdistWheel(bdist_wheel):
-    def finalize_options(self):
-        prepare_install()
-        bdist_wheel.finalize_options(self)
+        generate_ui()
+        super().run()
 
 
-if platform.system()=='Linux':
-    data_files = [('share/applications', ['data/chemcanvas.desktop']),
-                ('share/icons/hicolor/scalable/apps', ['data/chemcanvas.svg']),
-                ('share/mime/packages', ['data/chemcanvas-mime.xml'])]
+if platform.system() == "Linux":
+    data_files = [
+        ("share/applications", ["data/chemcanvas.desktop"]),
+        ("share/icons/hicolor/scalable/apps", ["data/chemcanvas.svg"]),
+        ("share/mime/packages", ["data/chemcanvas-mime.xml"]),
+    ]
 else:
     data_files = []
 
-setup(
-    name='chemcanvas',
-    #version="0.8.0",
-    packages=['chemcanvas'],
-    entry_points={
-      'gui_scripts': ['chemcanvas=chemcanvas.main:main'],
-    },
-    data_files = data_files,
-    cmdclass = {'bdist_wheel': BdistWheel, 'install': Install},
-    include_package_data=True,
-    zip_safe=False
-    )
+setup(cmdclass={"build_py": BuildPy}, data_files=data_files)
