@@ -1,68 +1,137 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
 
-import sys, os
 import io
+import os
 import platform
 import re
-from datetime import datetime
+import sys
 import traceback
+from datetime import datetime
 
 try:
-    from PyQt6.QtCore import (qVersion, Qt, QSettings, QEventLoop, QTimer, QThread,
-        QSize, QDir, QStandardPaths, QMarginsF, QRectF)
-    from PyQt6.QtGui import (QIcon, QPainter, QPixmap, QPalette, QPdfWriter,
-        QPageSize, QAction, QActionGroup)
-
+    from PyQt6.QtCore import (
+        QDir,
+        QEventLoop,
+        QMarginsF,
+        QRectF,
+        QSettings,
+        QSize,
+        QStandardPaths,
+        Qt,
+        QThread,
+        QTimer,
+        qVersion,
+    )
+    from PyQt6.QtGui import QAction, QActionGroup, QIcon, QPageSize, QPainter, QPalette, QPdfWriter, QPixmap
     from PyQt6.QtWidgets import (
-        QApplication, QMainWindow, QStyleFactory, QGridLayout, QGraphicsView, QSpacerItem, QVBoxLayout,
-        QFileDialog, QToolButton, QInputDialog, QPushButton, QWidget,
-        QSpinBox, QFontComboBox, QSizePolicy, QLabel, QMessageBox, QSlider, QDialog, QDoubleSpinBox,
+        QApplication,
+        QDialog,
+        QDoubleSpinBox,
+        QFileDialog,
+        QFontComboBox,
+        QGraphicsView,
+        QGridLayout,
+        QInputDialog,
+        QLabel,
+        QMainWindow,
+        QMessageBox,
+        QPushButton,
+        QSizePolicy,
+        QSlider,
+        QSpacerItem,
+        QSpinBox,
+        QStyleFactory,
+        QToolButton,
+        QVBoxLayout,
+        QWidget,
     )
 except:
-    from PyQt5.QtCore import (qVersion, Qt, QSettings, QEventLoop, QTimer, QThread,
-        QSize, QDir, QStandardPaths, QMarginsF, QRectF)
-    from PyQt5.QtGui import QIcon, QPainter, QPixmap, QPalette, QPdfWriter, QPageSize
-
+    from PyQt5.QtCore import (
+        QDir,
+        QEventLoop,
+        QMarginsF,
+        QRectF,
+        QSettings,
+        QSize,
+        QStandardPaths,
+        Qt,
+        QThread,
+        QTimer,
+        qVersion,
+    )
+    from PyQt5.QtGui import QIcon, QPageSize, QPainter, QPalette, QPdfWriter, QPixmap
     from PyQt5.QtWidgets import (
-        QApplication, QMainWindow, QStyleFactory, QGridLayout, QGraphicsView,
-        QSpacerItem, QVBoxLayout, QAction, QActionGroup, QDoubleSpinBox,
-        QFileDialog, QToolButton, QInputDialog, QPushButton, QWidget,
-        QSpinBox, QFontComboBox, QSizePolicy, QLabel, QMessageBox, QSlider, QDialog,
+        QAction,
+        QActionGroup,
+        QApplication,
+        QDialog,
+        QDoubleSpinBox,
+        QFileDialog,
+        QFontComboBox,
+        QGraphicsView,
+        QGridLayout,
+        QInputDialog,
+        QLabel,
+        QMainWindow,
+        QMessageBox,
+        QPushButton,
+        QSizePolicy,
+        QSlider,
+        QSpacerItem,
+        QSpinBox,
+        QStyleFactory,
+        QToolButton,
+        QVBoxLayout,
+        QWidget,
     )
 
-sys.path.append(os.path.dirname(__file__)) # for enabling python 2 like import
+sys.path.append(os.path.dirname(__file__))  # for enabling python 2 like import
 
-from __init__ import __version__, COPYRIGHT_YEAR, AUTHOR_NAME, AUTHOR_EMAIL
-from ui_mainwindow import Ui_MainWindow
-
+import resources_rc
+from __init__ import AUTHOR_EMAIL, AUTHOR_NAME, COPYRIGHT_YEAR, __version__
+from app_data import App, basic_colors, fill_colors, get_icon
 from canvas import Canvas
-from tools import *
-from tool_helpers import draw_recursively, get_objs_with_all_children
-from app_data import App, get_icon, basic_colors, fill_colors
+from common import str_to_tuple
+from fileformat_smiles import Smiles
 from fileformats import *
 from managers import AutosaveManager
-from template_manager import (TemplateManager, find_template_icon,
-    TemplateChooserDialog, TemplateManagerDialog, TemplateSearchWidget)
-from fileformat_smiles import Smiles
-from widgets import (PaletteWidget, TextBoxDialog, UpdateDialog, UpdateChecker,
-    PixmapButton, FlowLayout, SearchBox, wait, ErrorDialog, ColorButton, TextEdit)
-from settings_ui import (SettingsDialog, ImageExportSettingsDialog, PageSetupDialog,
-    PageGridDialog)
 from reagent_label_tool import LabelPrintDialog
-from common import str_to_tuple
-import resources_rc
+from settings_ui import ImageExportSettingsDialog, PageGridDialog, PageSetupDialog, SettingsDialog
+from template_manager import (
+    TemplateChooserDialog,
+    TemplateManager,
+    TemplateManagerDialog,
+    TemplateSearchWidget,
+    find_template_icon,
+)
+from tool_helpers import draw_recursively, get_objs_with_all_children
+from tools import *
+from ui_mainwindow import Ui_MainWindow
+from widgets import (
+    ColorButton,
+    ErrorDialog,
+    FlowLayout,
+    PaletteWidget,
+    PixmapButton,
+    SearchBox,
+    TextBoxDialog,
+    TextEdit,
+    UpdateChecker,
+    UpdateDialog,
+    wait,
+)
 
 DEBUG = False
-def debug(*args):
-    if DEBUG: print(*args)
 
+
+def debug(*args):
+    if DEBUG:
+        print(*args)
 
 
 class Window(QMainWindow, Ui_MainWindow):
-
     def __init__(self, filename=""):
         QMainWindow.__init__(self)
         self.setupUi(self)
@@ -83,8 +152,8 @@ class Window(QMainWindow, Ui_MainWindow):
         # load global Settings
         self.loadSettings()
         # init some variables
-        basic_scale = max(self.physicalDpiX(), self.physicalDpiY())/Settings.render_dpi
-        Settings.basic_scale = basic_scale>1.05 and basic_scale or 1.0
+        basic_scale = max(self.physicalDpiX(), self.physicalDpiY()) / Settings.render_dpi
+        Settings.basic_scale = basic_scale > 1.05 and basic_scale or 1.0
         self.new_tab_id = 1
         if not curr_dir or not os.path.isdir(curr_dir):
             curr_dir = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
@@ -102,10 +171,10 @@ class Window(QMainWindow, Ui_MainWindow):
         zoom_icon.setPixmap(icon_pm)
         self.statusbar.addPermanentWidget(zoom_icon)
         # add zoom slider
-        self.zoom_levels = [25,30,40,45,50,55,60,65,75,80,90,100,110,120,140,160,180,200,300,400]
+        self.zoom_levels = [25, 30, 40, 45, 50, 55, 60, 65, 75, 80, 90, 100, 110, 120, 140, 160, 180, 200, 300, 400]
         self.slider = QSlider(Qt.Orientation.Horizontal, self)
-        self.slider.setRange(0,len(self.zoom_levels)-1)
-        #slider.setSingleStep(1)# does not work
+        self.slider.setRange(0, len(self.zoom_levels) - 1)
+        # slider.setSingleStep(1)# does not work
         self.slider.setPageStep(1)
         self.slider.setValue(self.zoom_levels.index(100))
         self.slider.setTickPosition(QSlider.TickPosition.TicksBelow)
@@ -124,11 +193,11 @@ class Window(QMainWindow, Ui_MainWindow):
         self.showCarbonActionGroup.addAction(self.actionShowTerminal)
         self.showCarbonActionGroup.addAction(self.actionShowAll)
         for action in self.showCarbonActionGroup.actions():
-            if action.text()==Settings.show_carbon:
+            if action.text() == Settings.show_carbon:
                 action.setChecked(True)
         self.showCarbonActionGroup.triggered.connect(self.onShowCarbonModeChange)
 
-        self.toolBar.setIconSize(QSize(22,22))
+        self.toolBar.setIconSize(QSize(22, 22))
         # add main actions
         self.toolBar.addAction(self.actionNewTab)
         self.toolBar.addAction(self.actionOpen)
@@ -139,7 +208,7 @@ class Window(QMainWindow, Ui_MainWindow):
         self.toolBar.addSeparator()
 
         # add toolbar actions
-        self.toolGroup = QActionGroup(self.toolBar)# also needed to manually check the buttons
+        self.toolGroup = QActionGroup(self.toolBar)  # also needed to manually check the buttons
         self.toolGroup.triggered.connect(self.onToolClick)
         for tool_name in toolbar_tools:
             title, icon_name = tools_template[tool_name]
@@ -162,74 +231,74 @@ class Window(QMainWindow, Ui_MainWindow):
 
         # create atomtool actions
         atomsLabel = QLabel("Elements :", self)
-        self.vertexGrid.addWidget(atomsLabel, 0, 0, 1,4)
+        self.vertexGrid.addWidget(atomsLabel, 0, 0, 1, 4)
         # contains atom, group and template button actions
         self.structureGroup = QActionGroup(self.leftFrame)
         self.structureGroup.triggered.connect(self.onVertexTypeChange)
 
         for i, atom_symbol in enumerate(atomtools_template):
             action = QAction(atom_symbol, self)
-            action.key = 'atom'
+            action.key = "atom"
             action.value = atom_symbol
             action.setCheckable(True)
             self.structureGroup.addAction(action)
             # create tool button
             btn = QToolButton(self.leftFrame)
             btn.setDefaultAction(action)
-            self.vertexGrid.addWidget(btn, 1+i//4, i%4, 1,1)
+            self.vertexGrid.addWidget(btn, 1 + i // 4, i % 4, 1, 1)
             btn.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
         groupsLabel = QLabel("Functional Groups :", self)
-        self.vertexGrid.addWidget(groupsLabel, 1+i, 0, 1,4)
+        self.vertexGrid.addWidget(groupsLabel, 1 + i, 0, 1, 4)
         i += 2
 
         # add funcional groups
         for j, group_formula in enumerate(grouptools_template):
-            action = QAction("-"+group_formula, self)
-            action.key = 'group'
+            action = QAction("-" + group_formula, self)
+            action.key = "group"
             action.value = group_formula
             action.setCheckable(True)
             self.structureGroup.addAction(action)
             # create tool button
             btn = QToolButton(self.leftFrame)
             btn.setDefaultAction(action)
-            row, col = j//2, j%2
-            self.vertexGrid.addWidget(btn, i+row, 2*col, 1,2)# each button occupies 2 columns
+            row, col = j // 2, j % 2
+            self.vertexGrid.addWidget(btn, i + row, 2 * col, 1, 2)  # each button occupies 2 columns
             btn.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         # stretch last row, to align buttons to top
-        self.vertexGrid.setRowStretch(i+j, 1)
+        self.vertexGrid.setRowStretch(i + j, 1)
 
         templatesLabel = QLabel("Templates :", self.rightFrame)
         # prevent it to expand vertically
         templatesLabel.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
-        self.rightGrid.addWidget(templatesLabel, 0, 0, 1,2)
+        self.rightGrid.addWidget(templatesLabel, 0, 0, 1, 2)
         # add templates
         App.template_manager = TemplateManager()
         cols = 3
         for i, template_name in enumerate(App.template_manager.basic_templates):
             template = App.template_manager.templates[template_name]
             action = QAction(template.name, self)
-            action.key = 'template'
+            action.key = "template"
             action.value = template.name
             action.setCheckable(True)
             self.structureGroup.addAction(action)
             # create toolbutton
             btn = QToolButton(self.rightFrame)
             btn.setDefaultAction(action)
-            row, col = i//cols+1, i%cols
-            self.rightGrid.addWidget(btn, row, col, 1,1)
+            row, col = i // cols + 1, i % cols
+            self.rightGrid.addWidget(btn, row, col, 1, 1)
             icon_path = find_template_icon(template.name)
             if icon_path:
                 action.setIcon(get_icon(icon_path))
-                btn.setIconSize(QSize(32,32))
+                btn.setIconSize(QSize(32, 32))
 
         templatesBtn = QPushButton("More...", self.rightFrame)
-        self.rightGrid.addWidget(templatesBtn, self.rightGrid.rowCount(), 0, 1,cols)
+        self.rightGrid.addWidget(templatesBtn, self.rightGrid.rowCount(), 0, 1, cols)
 
         widget = QWidget(self.rightFrame)
-        self.rightGrid.addWidget(widget, self.rightGrid.rowCount(), 0, 1,cols)
+        self.rightGrid.addWidget(widget, self.rightGrid.rowCount(), 0, 1, cols)
         self.templateLayout = FlowLayout(widget)
-        self.templateLayout.setContentsMargins(0,0,0,0)
+        self.templateLayout.setContentsMargins(0, 0, 0, 0)
 
         # add template search widget
         self.templateSearchWidget = None
@@ -239,7 +308,7 @@ class Window(QMainWindow, Ui_MainWindow):
 
         # select structure tool
         self.selectToolByName("StructureTool")
-        self.structureGroup.actions()[0].setChecked(True)# select carbon atom
+        self.structureGroup.actions()[0].setChecked(True)  # select carbon atom
 
         # Connect signals
         self.openRecentMenu.aboutToShow.connect(self.updateOpenRecentMenu)
@@ -284,7 +353,7 @@ class Window(QMainWindow, Ui_MainWindow):
             self.showMaximized()
         else:
             self.show()
-        wait(50) # wait for window to appear, to position any popup dialogs correctly
+        wait(50)  # wait for window to appear, to position any popup dialogs correctly
         # first open the file passed at commandline, then try crash recovery
         if filename:
             self.openFile(filename)
@@ -293,40 +362,42 @@ class Window(QMainWindow, Ui_MainWindow):
         self.actionAutosaveSettings.triggered.connect(self.autosave_manager.show_settings)
         # Offer restore if autosave files exist (e.g. after a crash)
         self.autosave_manager.check_and_offer_restore()
-        if not self.tabs[0].canvas.objects:# first tab is empty if restored session
+        if not self.tabs[0].canvas.objects:  # first tab is empty if restored session
             self.closeTab(0)
         # check for update in background
         last_check_date = self.settings.value("UpdateCheckDate", "20250101")
         last = datetime.strptime(last_check_date, "%Y%m%d")
         today = datetime.now()
-        if last>today or (today-last).days>=7:# last>today happens if system date is incorrect
+        if last > today or (today - last).days >= 7:  # last>today happens if system date is incorrect
             self.thread = QThread(self)
             self.updater = UpdateChecker(__version__)
-            self.updater.moveToThread(self.thread)# must be moved before connecting signals
+            self.updater.moveToThread(self.thread)  # must be moved before connecting signals
             self.updater.updateCheckFinished.connect(self.onUpdateCheckFinish)
             self.thread.started.connect(self.updater.checkForUpdate)
             self.thread.finished.connect(self.thread.deleteLater)
             QTimer.singleShot(1000, self.thread.start)
 
     def loadSettings(self):
-        """ load global Settings """
+        """load global Settings"""
         settings = QSettings("chemcanvas", "chemcanvas", self)
         # autosave settings
-        Settings.autosave = settings.value("AutoSave", "true")=="true"
+        Settings.autosave = settings.value("AutoSave", "true") == "true"
         Settings.autosave_interval = int(settings.value("AutoSaveInterval", 60))
         # page settings
-        new_page_size = settings.value("NewPageSize", "826,1169") # default A4
+        new_page_size = settings.value("NewPageSize", "826,1169")  # default A4
         Settings.new_page_size = tuple(map(float, new_page_size.split(",")))
         new_page_margins = settings.value("NewPageMargins", "0,0,0,0")
         Settings.new_page_margins = tuple(map(float, new_page_margins.split(",")))
-        Settings.show_page_grid = settings.value("ShowPageGrid", "false")=="true"
+        Settings.show_page_grid = settings.value("ShowPageGrid", "false") == "true"
         Settings.page_grid_spacing = int(settings.value("PageGridSpacing", Settings.page_grid_spacing))
         Settings.page_grid_major_every = int(settings.value("PageGridSpacing", Settings.page_grid_major_every))
         # image export settings
         Settings.image_export_dpi = int(self.settings.value("ImageExportDpi", Settings.image_export_dpi))
         Settings.image_export_margin = int(self.settings.value("ImageExportMargin", Settings.image_export_margin))
-        Settings.image_export_background = self.settings.value("ImageExportBackground", Settings.image_export_background)
-        Settings.svg_atom_text_as_path = self.settings.value("SvgAtomTextAsPath", "false")=="true"
+        Settings.image_export_background = self.settings.value(
+            "ImageExportBackground", Settings.image_export_background
+        )
+        Settings.svg_atom_text_as_path = self.settings.value("SvgAtomTextAsPath", "false") == "true"
         # drawing settings
         settings.beginGroup("Custom_Style")
         Settings.atom_font_size = int(settings.value("atom_font_size", Settings.atom_font_size))
@@ -337,8 +408,9 @@ class Window(QMainWindow, Ui_MainWindow):
         Settings.hash_spacing = float(settings.value("hash_spacing", Settings.hash_spacing))
         Settings.electron_dot_size = float(settings.value("electron_dot_size", Settings.electron_dot_size))
         Settings.arrow_line_width = float(settings.value("arrow_line_width", Settings.arrow_line_width))
-        Settings.arrow_head_dimensions = str_to_tuple(settings.value("arrow_head_dimensions",
-                                        str(Settings.arrow_head_dimensions)))
+        Settings.arrow_head_dimensions = str_to_tuple(
+            settings.value("arrow_head_dimensions", str(Settings.arrow_head_dimensions))
+        )
         Settings.plus_size = int(settings.value("plus_size", Settings.plus_size))
         settings.endGroup()
 
@@ -356,7 +428,7 @@ class Window(QMainWindow, Ui_MainWindow):
         index = self.tabWidget.addTab(tab, "Untitled")
         self.tabWidget.setCurrentIndex(index)
         self.onTabChanged(index)
-        self.tabWidget.tabBar().setVisible(self.tabWidget.count()>1)
+        self.tabWidget.tabBar().setVisible(self.tabWidget.count() > 1)
         return tab
 
     def closeTab(self, index):
@@ -364,16 +436,24 @@ class Window(QMainWindow, Ui_MainWindow):
             # Don't allow closing the last tab
             return False
         if self.tabWidget.widget(index).canvas.objects:
-            if QMessageBox.question(self, "Close Tab ?", "Close this non-empty tab ?",
-                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes) != QMessageBox.StandardButton.Yes:
+            if (
+                QMessageBox.question(
+                    self,
+                    "Close Tab ?",
+                    "Close this non-empty tab ?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.Yes,
+                )
+                != QMessageBox.StandardButton.Yes
+            ):
                 return
         # delete autosaves
-        self.autosave_manager.remove_backup_for_tab( self.tabWidget.widget(index))
+        self.autosave_manager.remove_backup_for_tab(self.tabWidget.widget(index))
         if App.tool:
             App.tool.clear()
         self.tabWidget.removeTab(index)
         # Auto hide tab bar, when no. of tab widget is one
-        self.tabWidget.tabBar().setVisible(self.tabWidget.count()>1)
+        self.tabWidget.tabBar().setVisible(self.tabWidget.count() > 1)
         return True
 
     def closeCurrentTab(self, index):
@@ -389,10 +469,11 @@ class Window(QMainWindow, Ui_MainWindow):
         self.updatePageIndicator()
         self.setDocumentSaved(App.canvas.is_saved)
 
-
     def onWebSearchClick(self):
         if not self.searchBox.text():
-            QMessageBox.warning(self, "SearchBox Empty !", "First type compound name in search box, then click this button")
+            QMessageBox.warning(
+                self, "SearchBox Empty !", "First type compound name in search box, then click this button"
+            )
             return
         self.templateSearchWidget.webSearchTemplate()
 
@@ -404,28 +485,27 @@ class Window(QMainWindow, Ui_MainWindow):
         # show or hide
         self.templateSearchWidget.setVisible(bool(text))
 
-
     def useTemplate(self, title):
-        """ place template on canvas and add to recent templates """
+        """place template on canvas and add to recent templates"""
         self.searchBox.clear()
         btn = self.addToRecentTemplates(title)
-        btn.defaultAction().trigger()# select the button
+        btn.defaultAction().trigger()  # select the button
         if not self.templateSearchWidget.autoPlacementBtn.isChecked():
             return
         mol = App.template_manager.templates[title]
-        x1,y1,x2,y2 = mol.bounding_box()
-        x,y = App.canvas.find_place_for_obj_size(x2-x1, y2-y1)
-        mol = App.template_manager.get_transformed_template(mol, (x,y))
+        x1, y1, x2, y2 = mol.bounding_box()
+        x, y = App.canvas.find_place_for_obj_size(x2 - x1, y2 - y1)
+        mol = App.template_manager.get_transformed_template(mol, (x, y))
         App.canvas.addObject(mol)
         draw_recursively(mol)
-        App.canvas.save_state_to_undo_stack("add template : %s"% mol.name)
+        App.canvas.save_state_to_undo_stack("add template : %s" % mol.name)
 
     def addToRecentTemplates(self, title):
-        """ show template in recent templates list """
+        """show template in recent templates list"""
         template = App.template_manager.templates[title]
         for i in range(self.templateLayout.count()):
             widget = self.templateLayout.itemAt(i).widget()
-            if widget.defaultAction().value == title:# template already exists in recents
+            if widget.defaultAction().value == title:  # template already exists in recents
                 return widget
         btn = PixmapButton(self)
         canvas = Canvas()
@@ -443,7 +523,7 @@ class Window(QMainWindow, Ui_MainWindow):
         key = lambda t: App.template_manager.templates_usage_count[t]
         recents = sorted(App.template_manager.recent_templates, key=key)
         for template in recents:
-            wait(30)# give time to have visible changes
+            wait(30)  # give time to have visible changes
             if btn.visibleRegion().boundingRect().height() >= btn.size().height():
                 break
             # remove template btn
@@ -457,33 +537,32 @@ class Window(QMainWindow, Ui_MainWindow):
         return btn
 
     def showTemplateChooserDialog(self):
-        """ On clicking More templates button, show template chooser dialog """
+        """On clicking More templates button, show template chooser dialog"""
         dlg = TemplateChooserDialog(self)
-        if dlg.exec()==QDialog.DialogCode.Accepted:
+        if dlg.exec() == QDialog.DialogCode.Accepted:
             title = dlg.selected_template
             btn = self.addToRecentTemplates(title)
-            btn.defaultAction().trigger()# select the button
+            btn.defaultAction().trigger()  # select the button
 
     def manageTemplates(self):
-        """ manage template files and its templates """
+        """manage template files and its templates"""
         dlg = TemplateManagerDialog(self)
         dlg.exec()
-
 
     def onZoomSliderMoved(self, index):
         scale = self.zoom_levels[index] / 100
         for view_tab in self.tabs:
             view_tab.resetTransform()
-            view_tab.scale(Settings.basic_scale*scale, Settings.basic_scale*scale)
-        self.zoomLabel.setText("%i%%"%int(scale*100))
+            view_tab.scale(Settings.basic_scale * scale, Settings.basic_scale * scale)
+        self.zoomLabel.setText("%i%%" % int(scale * 100))
 
     def updatePageIndicator(self):
         # curr page index starts from zero
-        curr, total = App.canvas.curr_page_no+1, App.canvas.pages_count
+        curr, total = App.canvas.curr_page_no + 1, App.canvas.pages_count
         self.pageIndicator.setText("Page %i/%i" % (curr, total))
 
     def selectToolByName(self, tool_name):
-        """ with this we can switch tool type """
+        """with this we can switch tool type"""
         if App.tool and App.tool.class_name == tool_name:
             return
         for action in self.toolGroup.actions():
@@ -492,20 +571,20 @@ class Window(QMainWindow, Ui_MainWindow):
                 return
 
     def onToolClick(self, action):
-        """ a slot which is called when tool is clicked """
+        """a slot which is called when tool is clicked"""
         tool_name = action.name
         if App.tool:
-            if App.tool.class_name == tool_name:# already selected
+            if App.tool.class_name == tool_name:  # already selected
                 return
             App.tool.clear()
         self.clearStatus()
-        self.remove_settingsbar_actions(self.subToolBar.actions())# remove all
+        self.remove_settingsbar_actions(self.subToolBar.actions())  # remove all
         toolsettings.setScope(tool_name)
         self.createSettingsBar(tool_name)
         App.tool = tool_class(tool_name)()
 
     def remove_settingsbar_actions(self, actions):
-        """ pass QToolBar.actions() as argument to remove all actions """
+        """pass QToolBar.actions() as argument to remove all actions"""
         action_groups = set()
 
         for action in actions:
@@ -517,10 +596,9 @@ class Window(QMainWindow, Ui_MainWindow):
 
         [grp.deleteLater() for grp in action_groups]
 
-
     def createSettingsBar(self, tool_name):
-        """ called when tool changes """
-        if not tool_name in settings_template:
+        """called when tool changes"""
+        if tool_name not in settings_template:
             return
         groups = settings_template[tool_name]
         self.create_settingsbar_from_template(groups)
@@ -529,10 +607,10 @@ class Window(QMainWindow, Ui_MainWindow):
         prev_actions = self.subToolBar.actions()
         # create subtools
         for group_type, group_name, templates in template:
-            if group_type=="ButtonGroup":
+            if group_type == "ButtonGroup":
                 toolGroup = QActionGroup(self.subToolBar)
                 selected_value = toolsettings[group_name]
-                for (action_name, title, icon_name) in templates:
+                for action_name, title, icon_name in templates:
                     action = self.subToolBar.addAction(get_icon(f":/icons/{icon_name}"), title)
                     action.key = group_name
                     action.value = action_name
@@ -544,7 +622,7 @@ class Window(QMainWindow, Ui_MainWindow):
                 toolGroup.triggered.connect(self.onSubToolClick)
                 self.subToolBar.addSeparator()
 
-            elif group_type=="Button":
+            elif group_type == "Button":
                 title, icon_name = templates
                 icon = icon_name and get_icon(f":/icons/{icon_name}") or QIcon()
                 action = self.subToolBar.addAction(icon, title)
@@ -554,8 +632,8 @@ class Window(QMainWindow, Ui_MainWindow):
                 btn = self.subToolBar.widgetForAction(action)
                 btn.triggered.connect(self.onButtonClick)
 
-            elif group_type=="SpinBox":
-                spinbox = QSpinBox() # ToolBar takes ownership of the widget
+            elif group_type == "SpinBox":
+                spinbox = QSpinBox()  # ToolBar takes ownership of the widget
                 spinbox.setRange(templates[0], templates[1])
                 spinbox.setSingleStep(templates[2])
                 spinbox.setValue(toolsettings[group_name])
@@ -564,8 +642,8 @@ class Window(QMainWindow, Ui_MainWindow):
                 spinbox.key = group_name
                 spinbox.valueChanged.connect(self.onSpinValueChange)
 
-            elif group_type=="DoubleSpinBox":
-                spinbox = QDoubleSpinBox() # ToolBar takes ownership of the widget
+            elif group_type == "DoubleSpinBox":
+                spinbox = QDoubleSpinBox()  # ToolBar takes ownership of the widget
                 spinbox.setRange(templates[0], templates[1])
                 spinbox.setSingleStep(templates[2])
                 spinbox.setDecimals(1)
@@ -575,26 +653,25 @@ class Window(QMainWindow, Ui_MainWindow):
                 spinbox.key = group_name
                 spinbox.valueChanged.connect(self.onSpinValueChange)
 
-            elif group_type=="FontComboBox":
+            elif group_type == "FontComboBox":
                 widget = QFontComboBox()
-                index = widget.findText(toolsettings[group_name])# -1 if not found
-                if index >=0:
+                index = widget.findText(toolsettings[group_name])  # -1 if not found
+                if index >= 0:
                     widget.setCurrentIndex(index)
                 action = self.subToolBar.addWidget(widget)
                 action.key = group_name
                 widget.key = group_name
                 widget.currentIndexChanged.connect(self.onFontChange)
 
-            elif group_type=="PaletteWidget":
-                widget = PaletteWidget(self.subToolBar,
-                                        basic_colors, len(basic_colors))
+            elif group_type == "PaletteWidget":
+                widget = PaletteWidget(self.subToolBar, basic_colors, len(basic_colors))
                 widget.setColor(toolsettings[group_name])
                 action = self.subToolBar.addWidget(widget)
                 action.key = group_name
                 widget.key = group_name
                 widget.colorSelected.connect(self.onColorSelect)
 
-            elif group_type=="ColorButton":
+            elif group_type == "ColorButton":
                 widget = ColorButton(self.subToolBar)
                 widget.popup().hideNoneButton()
                 widget.setColor(toolsettings[group_name])
@@ -603,7 +680,7 @@ class Window(QMainWindow, Ui_MainWindow):
                 widget.popup().key = group_name
                 widget.popup().colorSelected.connect(self.onColorSelect)
 
-            elif group_type=="FillColorButton":
+            elif group_type == "FillColorButton":
                 widget = ColorButton(self.subToolBar, colors=fill_colors)
                 widget.setColor(toolsettings[group_name])
                 action = self.subToolBar.addWidget(widget)
@@ -611,24 +688,23 @@ class Window(QMainWindow, Ui_MainWindow):
                 widget.popup().key = group_name
                 widget.popup().colorSelected.connect(self.onColorSelect)
 
-            elif group_type=="Label":
+            elif group_type == "Label":
                 title = group_name
                 widget = QLabel(title, self.subToolBar)
                 action = self.subToolBar.addWidget(widget)
         # return newly added actions
         return [action for action in self.subToolBar.actions() if action not in prev_actions]
 
-
     def onButtonClick(self, action):
         App.tool.on_property_change(action.key, action.value)
 
     def onSubToolClick(self, action):
-        """ On click on a grouped button on subtoolbar """
+        """On click on a grouped button on subtoolbar"""
         App.tool.on_property_change(action.key, action.value)
         toolsettings[action.key] = action.value
 
     def onSpinValueChange(self, val):
-        spinbox = self.sender()# get sender of this signal
+        spinbox = self.sender()  # get sender of this signal
         App.tool.on_property_change(spinbox.key, val)
         toolsettings[spinbox.key] = val
 
@@ -638,11 +714,10 @@ class Window(QMainWindow, Ui_MainWindow):
         toolsettings[combo.key] = combo.itemText(index)
 
     def onColorSelect(self, color):
-        """ This is a slot which receives colorSelected() signal from PaletteWidget """
+        """This is a slot which receives colorSelected() signal from PaletteWidget"""
         widget = self.sender()
         App.tool.on_property_change(widget.key, color)
         toolsettings[widget.key] = color
-
 
     def selectStructure(self, title):
         for action in self.structureGroup.actions():
@@ -650,34 +725,33 @@ class Window(QMainWindow, Ui_MainWindow):
                 action.trigger()
 
     def onVertexTypeChange(self, action):
-        """ called when one of the item in structureGroup is clicked """
+        """called when one of the item in structureGroup is clicked"""
         self.selectToolByName("StructureTool")
-        toolsettings['structure'] = action.value
-        App.tool.on_property_change('mode', action.key)
+        toolsettings["structure"] = action.value
+        App.tool.on_property_change("mode", action.key)
 
     def change_StructureTool_mode(self, mode):
-        """ called by StructureTool.on_property_change(),
-        handles selecting and deselecting buttons """
-        if mode == toolsettings.getValue("StructureTool", 'mode'):
+        """called by StructureTool.on_property_change(),
+        handles selecting and deselecting buttons"""
+        if mode == toolsettings.getValue("StructureTool", "mode"):
             return
         # deselect ring or chain tool if not atom mode
-        self.set_tool_property('mode', mode)
+        self.set_tool_property("mode", mode)
         # settings for selected mode
-        if mode =='atom':
+        if mode == "atom":
             # select single bond if no bond is selected
-            if toolsettings['bond_type']==None:
-                self.set_tool_property('bond_type', 'single')
+            if toolsettings["bond_type"] == None:
+                self.set_tool_property("bond_type", "single")
         else:
             # bond should be deselected in all other modes
-            self.set_tool_property('bond_type', None)
+            self.set_tool_property("bond_type", None)
             # structure should be deselected in ring and chain tool
-            if mode in ('chain', 'ring'):
+            if mode in ("chain", "ring"):
                 if action := self.structureGroup.checkedAction():
                     action.setChecked(False)
 
-
     def set_tool_property(self, key, val):
-        """ change toolsettings value and update settingsbar"""
+        """change toolsettings value and update settingsbar"""
         toolsettings[key] = val
         # show updated value
         for action in self.subToolBar.actions():
@@ -686,21 +760,18 @@ class Window(QMainWindow, Ui_MainWindow):
             widget = self.subToolBar.widgetForAction(action)
 
             if isinstance(widget, QToolButton):
-                action.setChecked(action.value==val)
+                action.setChecked(action.value == val)
 
             elif isinstance(widget, QSpinBox):
                 widget.setValue(int(val))
 
             elif isinstance(widget, QFontComboBox):
-                index = widget.findText(val)# -1 if not found
-                if index >=0:
+                index = widget.findText(val)  # -1 if not found
+                if index >= 0:
                     widget.setCurrentIndex(index)
 
             elif isinstance(widget, PaletteWidget):
                 widget.setCurrentIndex(val)
-
-
-
 
     # ------------------------ FILE -------------------------
 
@@ -715,18 +786,18 @@ class Window(QMainWindow, Ui_MainWindow):
         else:
             self.setWindowTitle(self.default_title)
 
-
     def openFile(self, filename=None, is_backup=False):
-        """ if filename not passed, filename is obtained via FileDialog.
-        When @is_backup is true, file is treated as backup file, and filename is ignored """
+        """if filename not passed, filename is obtained via FileDialog.
+        When @is_backup is true, file is treated as backup file, and filename is ignored"""
         if filename:
             if not os.path.exists(filename):
                 return False
         # get filename to open
         else:
             filtr = get_read_filters()
-            filename, filtr = QFileDialog.getOpenFileName(self, "Open File", self.curr_tab.filename,
-                            "%s;;All Files (*)" % filtr)
+            filename, filtr = QFileDialog.getOpenFileName(
+                self, "Open File", self.curr_tab.filename, "%s;;All Files (*)" % filtr
+            )
             if not filename:
                 return False
         # read file
@@ -736,10 +807,10 @@ class Window(QMainWindow, Ui_MainWindow):
                 self.showStatus("Failed to read file : fileformat not supported !")
                 return False
             doc = reader.read(filename)
-            if reader.status=="failed":
+            if reader.status == "failed":
                 self.showError("Failed to read file !", reader.message)
                 return False
-            elif reader.status=="warning":
+            elif reader.status == "warning":
                 self.showStatus(reader.message)
             if not doc or not doc.pages[0].objects:
                 return False
@@ -750,21 +821,22 @@ class Window(QMainWindow, Ui_MainWindow):
         is_new = App.canvas.setDocument(doc)
         App.canvas.save_state_to_undo_stack("Open File")
         if is_new:
-            self.curr_tab.selected_filter = ""# reset
+            self.curr_tab.selected_filter = ""  # reset
             # if backup file is read, ignore the filename. and mark as unsaved
             if not is_backup:
                 self.curr_tab.setFilename(filename)
                 App.canvas.undo_manager.mark_saved_to_disk()
-                self.setDocumentSaved(True) # also updates window title
-            self.updatePageIndicator() # page count may be changed
+                self.setDocumentSaved(True)  # also updates window title
+            self.updatePageIndicator()  # page count may be changed
         if not is_backup:
             self.addToRecentFiles(filename)
         return True
 
     def openFileInNewTab(self):
         filtr = get_read_filters()
-        filename, filtr = QFileDialog.getOpenFileName(self, "Open File", self.curr_tab.filename,
-                        "%s;;All Files (*)" % filtr)
+        filename, filtr = QFileDialog.getOpenFileName(
+            self, "Open File", self.curr_tab.filename, "%s;;All Files (*)" % filtr
+        )
         if not filename:
             return False
         self.newTab()
@@ -780,28 +852,35 @@ class Window(QMainWindow, Ui_MainWindow):
         try:
             doc = App.canvas.getDocument()
             writer.write(doc, filename)
-            if writer.status=="failed":
+            if writer.status == "failed":
                 self.showError("Failed to save !", writer.message)
                 return
-            elif writer.status=="warning":
+            elif writer.status == "warning":
                 self.showStatus(writer.message)
         except Exception as e:
             self.showException(e)
             return
         self.curr_tab.setFilename(filename)
         App.canvas.undo_manager.mark_saved_to_disk()
-        self.setDocumentSaved(True) # also updates window title
+        self.setDocumentSaved(True)  # also updates window title
 
     def overwrite(self):
         if not self.curr_tab.filename:
             return self.saveFileAs()
         # partially supported file formats should not be overwritten without confirmation
         if not self.curr_tab.filename.endswith("ccdx"):
-            if QMessageBox.question(self, "Overwrite ?", "Overwrite current file ?",
-                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes) != QMessageBox.StandardButton.Yes:
+            if (
+                QMessageBox.question(
+                    self,
+                    "Overwrite ?",
+                    "Overwrite current file ?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.Yes,
+                )
+                != QMessageBox.StandardButton.Yes
+            ):
                 return
         self.saveFile(self.curr_tab.filename)
-
 
     def saveFileAs(self):
         path = self.curr_tab.filename or self.getSaveFileName("ccdx")
@@ -811,13 +890,11 @@ class Window(QMainWindow, Ui_MainWindow):
         if not sel_filter:
             path = os.path.splitext(path)[0] + ".ccdx"
 
-        filename, sel_filter = QFileDialog.getSaveFileName(self, "Save File",
-                        path, filters, sel_filter)
+        filename, sel_filter = QFileDialog.getSaveFileName(self, "Save File", path, filters, sel_filter)
         if not filename:
             return False
         self.curr_tab.selected_filter = sel_filter
         return self.saveFile(filename)
-
 
     def getSaveFileName(self, extension):
         if self.curr_tab.filename:
@@ -826,31 +903,27 @@ class Window(QMainWindow, Ui_MainWindow):
             name = "mol"
         return get_new_filename(name + "." + extension)
 
-
     def exportAsPNG(self):
         App.tool.clear()
         image = App.canvas.getImage(dpi=Settings.image_export_dpi, margin=Settings.image_export_margin)
         if image.isNull():
             return
         path = self.getSaveFileName("png")
-        filename, filtr = QFileDialog.getSaveFileName(self, "Save File",
-                        path, "PNG Image (*.png)")
+        filename, filtr = QFileDialog.getSaveFileName(self, "Save File", path, "PNG Image (*.png)")
         if not filename:
             return
         image.save(filename)
 
-
     def exportAsSVG(self):
         App.tool.clear()
         path = self.getSaveFileName("svg")
-        filename, filtr = QFileDialog.getSaveFileName(self, "Save File",
-                        path, "SVG Image (*.svg)")
+        filename, filtr = QFileDialog.getSaveFileName(self, "Save File", path, "SVG Image (*.svg)")
         if not filename:
             return
         try:
             svg = App.canvas.getSvg()
             # save file
-            with io.open(filename, 'w', encoding='utf-8') as svg_file:
+            with open(filename, "w", encoding="utf-8") as svg_file:
                 svg_file.write(svg)
         except Exception as e:
             self.showException(e)
@@ -858,18 +931,15 @@ class Window(QMainWindow, Ui_MainWindow):
     def exportAsSvgEditable(self):
         App.tool.clear()
         path = self.getSaveFileName("svg")
-        filename, filtr = QFileDialog.getSaveFileName(self, "Save File",
-                        path, "SVG Image (*.svg)")
+        filename, filtr = QFileDialog.getSaveFileName(self, "Save File", path, "SVG Image (*.svg)")
         if not filename:
             return
         self.saveFile(filename)
 
-
     def exportAsPDF(self):
         App.tool.clear()
         path = self.getSaveFileName("pdf")
-        filename, filtr = QFileDialog.getSaveFileName(self, "Save File",
-                        path, "Portable Document Format (*.pdf)")
+        filename, filtr = QFileDialog.getSaveFileName(self, "Save File", path, "Portable Document Format (*.pdf)")
         if not filename:
             return
         writer = QPdfWriter(filename)
@@ -886,16 +956,16 @@ class Window(QMainWindow, Ui_MainWindow):
         # paint on pages
         painter = QPainter(writer)
         for page_no in range(App.canvas.pages_count):
-            if page_no!=0:
+            if page_no != 0:
                 writer.newPage()
-            x1,y1,x2,y2 = App.canvas.get_page_rect(page_no)
-            App.canvas.render(painter, QRectF(), QRectF(x1,y1,x2-x1,y2-y1))
+            x1, y1, x2, y2 = App.canvas.get_page_rect(page_no)
+            App.canvas.render(painter, QRectF(), QRectF(x1, y1, x2 - x1, y2 - y1))
         painter.end()
         App.canvas.set_nonprinting_items_visible(True)
 
     def imageExportSettings(self):
         dlg = ImageExportSettingsDialog(self)
-        if dlg.exec()==QDialog.DialogCode.Accepted:
+        if dlg.exec() == QDialog.DialogCode.Accepted:
             Settings.image_export_dpi = dlg.getDpi()
             Settings.image_export_margin = dlg.getMargin()
             Settings.image_export_background = dlg.getBackground()
@@ -906,7 +976,7 @@ class Window(QMainWindow, Ui_MainWindow):
             self.settings.setValue("SvgAtomTextAsPath", Settings.svg_atom_text_as_path)
 
     def updateOpenRecentMenu(self):
-        """ clear and regenerate open recent menu """
+        """clear and regenerate open recent menu"""
         self.openRecentMenu.clear()
         self.recent_files = self.recent_files[-10:]
         for filename in reversed(self.recent_files):
@@ -915,7 +985,7 @@ class Window(QMainWindow, Ui_MainWindow):
                 action = self.openRecentMenu.addAction(name, self.openRecentFile)
                 action.filename = filename
         self.openRecentMenu.addSeparator()
-        self.openRecentMenu.addAction(QIcon(':/icons/edit-clear.png'), 'Clear Recents', self.clearRecents)
+        self.openRecentMenu.addAction(QIcon(":/icons/edit-clear.png"), "Clear Recents", self.clearRecents)
 
     def openRecentFile(self):
         action = self.sender()
@@ -938,7 +1008,6 @@ class Window(QMainWindow, Ui_MainWindow):
     def redo(self):
         App.canvas.redo()
 
-
     # ------------------------ VIEW -------------------------
 
     def showPageGrid(self, checked):
@@ -949,9 +1018,7 @@ class Window(QMainWindow, Ui_MainWindow):
             tab.canvas.update_page_grid()
 
     def setupPageGrid(self):
-        dlg = PageGridDialog(self,
-                             spacing=App.canvas.page_grid_spacing,
-                             major_every=App.canvas.page_grid_major_every)
+        dlg = PageGridDialog(self, spacing=App.canvas.page_grid_spacing, major_every=App.canvas.page_grid_major_every)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         Settings.page_grid_spacing = dlg.getSpacing()
@@ -965,7 +1032,7 @@ class Window(QMainWindow, Ui_MainWindow):
     # ---------------------  Chemistry ----------------------------
 
     def generateSmiles(self):
-        mols = [obj for obj in App.canvas.objects if obj.class_name=="Molecule"]
+        mols = [obj for obj in App.canvas.objects if obj.class_name == "Molecule"]
         if not mols:
             self.showStatus("No molecule is drawn ! Please draw a molecule first.")
             return
@@ -980,7 +1047,7 @@ class Window(QMainWindow, Ui_MainWindow):
 
     def readSmiles(self):
         dlg = TextBoxDialog("Enter SMILES :", "", self, mode="input")
-        if dlg.exec()!=QDialog.DialogCode.Accepted:
+        if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         text = dlg.text()
         try:
@@ -995,19 +1062,16 @@ class Window(QMainWindow, Ui_MainWindow):
         except Exception as e:
             self.showException(e)
 
-
     def printLabel(self):
         dlg = LabelPrintDialog()
         dlg.exec()
 
-
     # ------------------------- Others -------------------------------
 
     def pageSetup(self):
-        dlg = PageSetupDialog(self,
-                              count=App.canvas.pages_count,
-                              page_size=App.canvas.page_size,
-                              margins=App.canvas.page_margins)
+        dlg = PageSetupDialog(
+            self, count=App.canvas.pages_count, page_size=App.canvas.page_size, margins=App.canvas.page_margins
+        )
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         count = dlg.getPageCount()
@@ -1016,35 +1080,33 @@ class Window(QMainWindow, Ui_MainWindow):
         App.canvas.setupPages(*page_size, count)
         self.updatePageIndicator()
 
-
     def drawingSettings(self):
         dlg = SettingsDialog(self)
-        if dlg.exec()==QDialog.DialogCode.Accepted:
+        if dlg.exec() == QDialog.DialogCode.Accepted:
             objects = get_objs_with_all_children(App.canvas.objects)
-            atoms = set(o for o in objects if isinstance(o,Atom))
+            atoms = set(o for o in objects if isinstance(o, Atom))
             for atom in atoms:
                 atom.font_size = Settings.atom_font_size
                 atom.radical_size = Settings.electron_dot_size
-            bonds = set(o for o in objects if isinstance(o,Bond))
+            bonds = set(o for o in objects if isinstance(o, Bond))
             for bond in bonds:
                 bond.line_width = Settings.bond_width
                 bond.line_spacing = Settings.bond_spacing
-            arrows = set(o for o in objects if isinstance(o,Arrow))
+            arrows = set(o for o in objects if isinstance(o, Arrow))
             for arrow in arrows:
                 arrow.line_width = Settings.arrow_line_width
                 arrow.update_head_dimensions()
-            pluses = set(o for o in objects if isinstance(o,Plus))
+            pluses = set(o for o in objects if isinstance(o, Plus))
             for plus in pluses:
                 plus.font_size = Settings.plus_size
-            objs = sorted(objects, key=lambda x : x.redraw_priority)
+            objs = sorted(objects, key=lambda x: x.redraw_priority)
             [o.draw() for o in objs]
-
 
     def onShowCarbonModeChange(self, action):
         App.canvas.show_carbon = action.text()
         objects = get_objs_with_all_children(App.canvas.objects)
-        [o.update_visibility() for o in objects if o.class_name=="Atom"]
-        objs = sorted(objects, key=lambda x : x.redraw_priority)
+        [o.update_visibility() for o in objects if o.class_name == "Atom"]
+        objs = sorted(objects, key=lambda x: x.redraw_priority)
         [o.draw() for o in objs]
         self.settings.setValue("ShowCarbon", App.canvas.show_carbon)
 
@@ -1065,18 +1127,18 @@ class Window(QMainWindow, Ui_MainWindow):
         return TextEdit(self)
 
     def checkForUpdate(self):
-        """ manual update check """
+        """manual update check"""
         dlg = UpdateDialog(self)
         dlg.exec()
 
     def onUpdateCheckFinish(self, latest_version, changelog):
-        """ callback for auto update check """
+        """callback for auto update check"""
         self.thread.quit()
         self.updater.deleteLater()
-        if latest_version:# check success but may not have new version
+        if latest_version:  # check success but may not have new version
             self.settings.setValue("UpdateCheckDate", datetime.now().strftime("%Y%m%d"))
             last_checked_version = self.settings.value("LastCheckedVersion", __version__)
-            if latest_version==last_checked_version or latest_version==__version__:
+            if latest_version == last_checked_version or latest_version == __version__:
                 return
             self.settings.setValue("LastCheckedVersion", latest_version)
             # new version available
@@ -1087,15 +1149,15 @@ class Window(QMainWindow, Ui_MainWindow):
             dlg.onNewVersionAvailable()
             dlg.exec()
 
-
-
     def showAbout(self):
-        lines = ("<h1>ChemCanvas</h1>",
+        lines = (
+            "<h1>ChemCanvas</h1>",
             "A Chemical Drawing Tool<br><br>",
             "ChemCanvas : %s<br>" % __version__,
             "Qt : %s<br>" % qVersion(),
             "Python : %s<br>" % platform.python_version(),
-            "Copyright &copy; %s %s &lt;%s&gt;" % (COPYRIGHT_YEAR, AUTHOR_NAME, AUTHOR_EMAIL))
+            "Copyright &copy; %s %s &lt;%s&gt;" % (COPYRIGHT_YEAR, AUTHOR_NAME, AUTHOR_EMAIL),
+        )
         QMessageBox.about(self, "About ChemCanvas", "".join(lines))
 
     def resizeEvent(self, ev):
@@ -1104,7 +1166,7 @@ class Window(QMainWindow, Ui_MainWindow):
             self.templateSearchWidget.reposition()
 
     def closeEvent(self, ev):
-        """ Save all settings on window close """
+        """Save all settings on window close"""
         self.autosave_manager.remove_all_backups()
         self.settings.setValue("WindowMaximized", self.isMaximized())
         if not self.isMaximized():
@@ -1114,8 +1176,6 @@ class Window(QMainWindow, Ui_MainWindow):
             self.settings.setValue("WorkingDir", os.path.dirname(self.curr_tab.filename))
         self.settings.setValue("RecentFiles", self.recent_files)
         QMainWindow.closeEvent(self, ev)
-
-
 
 
 def get_new_filename(filename):
@@ -1139,19 +1199,21 @@ def get_new_filename(filename):
 
 
 def is_dark_mode():
-    """ detects if dark theme is in use """
+    """detects if dark theme is in use"""
     defaultPalette = QPalette()
     text = defaultPalette.color(QPalette.ColorRole.WindowText)
     window = defaultPalette.color(QPalette.ColorRole.Window)
     return text.lightness() > window.lightness()
 
+
 def elideMiddle(text, length):
-    if len(text) <= length: return text
-    return text[:length//2] + '...' + text[len(text)-length+length//2:]
+    if len(text) <= length:
+        return text
+    return text[: length // 2] + "..." + text[len(text) - length + length // 2 :]
 
 
 def droppable_filepaths(mime_data):
-    """ get list of supported filepaths while drag-and-drop """
+    """get list of supported filepaths while drag-and-drop"""
     if not mime_data or not mime_data.hasUrls():
         return []
     paths = []
@@ -1190,28 +1252,28 @@ class CanvasTab(QGraphicsView):
         self.canvas.show_carbon = Settings.show_carbon
         self.canvas.currentPageChanged.connect(App.window.updatePageIndicator)
         # without accepting dragMoveEvent dropEvent does not occur
-        self.dragMoveEvent = self.dragEnterEvent # use same function for both event
+        self.dragMoveEvent = self.dragEnterEvent  # use same function for both event
 
-        self.filename = ''
-        self.selected_filter = ''
+        self.filename = ""
+        self.selected_filter = ""
 
     def setFilename(self, filename):
         self.filename = filename
-        if filename=="":# filename may be empty in case of restoring backup file
+        if filename == "":  # filename may be empty in case of restoring backup file
             self.tabWidget.setTabText(self.tabWidget.currentIndex(), "Untitled")
             return
-        name,ext = os.path.splitext(os.path.basename(filename))
+        name, ext = os.path.splitext(os.path.basename(filename))
         self.tabWidget.setTabText(self.tabWidget.currentIndex(), name)
 
     def dragEnterEvent(self, ev):
-        """ this function overrides dragEnterEvent and dragMoveEvent of graphicsView """
+        """this function overrides dragEnterEvent and dragMoveEvent of graphicsView"""
         if droppable_filepaths(ev.mimeData()):
             ev.acceptProposedAction()
         else:
             ev.ignore()
 
     def dropEvent(self, ev):
-        """ this function overrides dropEvent of graphicsView """
+        """this function overrides dropEvent of graphicsView"""
         filenames = droppable_filepaths(ev.mimeData())
         if filenames:
             for filename in filenames:
@@ -1220,7 +1282,7 @@ class CanvasTab(QGraphicsView):
         ev.ignore()
 
     def dropEvent(self, ev):
-        """ this function overrides dropEvent of graphicsView """
+        """this function overrides dropEvent of graphicsView"""
         filenames = droppable_filepaths(ev.mimeData())
         if filenames:
             scene_pos = self.mapToScene(ev.pos())
@@ -1234,22 +1296,21 @@ class CanvasTab(QGraphicsView):
         ev.ignore()
 
 
-
-
 def main():
     app = QApplication(sys.argv)
     App.dark_mode = is_dark_mode()
     # use fusion style on Windows platform
-    if platform.system()=="Windows" and "Fusion" in QStyleFactory.keys():
+    if platform.system() == "Windows" and "Fusion" in QStyleFactory.keys():
         app.setStyle(QStyleFactory.create("Fusion"))
     # get absolute filename
-    if len(sys.argv)>1 and os.path.exists(os.path.abspath(sys.argv[-1])):
+    if len(sys.argv) > 1 and os.path.exists(os.path.abspath(sys.argv[-1])):
         filename = os.path.abspath(sys.argv[-1])
     else:
         filename = ""
     # load window
     win = Window(filename)
     sys.exit(app.exec())
+
 
 if __name__ == "__main__":
     main()

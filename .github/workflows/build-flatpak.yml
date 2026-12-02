@@ -31,4 +31,3 @@ jobs:
           files: "ChemCanvas.flatpak"
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           release-tag: ${{ steps.latest-tag.outputs.release }}
-

@@ -25,4 +25,3 @@ Description: 2D chemical structure drawing tool
   * Many bond types including wavy bond, Cis/Trans, Bold double, Any Bond etc.
   * Aromaticity detection and add delocalization ring.
   * Fetch structures from PubChem database.
-

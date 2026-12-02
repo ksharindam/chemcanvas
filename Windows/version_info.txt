@@ -27,7 +27,7 @@ VSVersionInfo(
         StringStruct('ProductName', 'ChemCanvas'),
         StringStruct('ProductVersion', '0.14.8')]),
         StringStruct('CompanyName', 'Arindamsoft')
-      ]), 
+      ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
 )

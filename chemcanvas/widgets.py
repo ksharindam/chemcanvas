@@ -1,94 +1,140 @@
-# -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
 
 # This module contains some custom widgets and dialogs
 
-import os, re
+import os
 import platform
+import re
 import urllib.request
 from shutil import which
 
 try:
-    from PyQt6.QtCore import (Qt, pyqtSignal, QPoint, QEventLoop, QTimer, QUrl,
-        QSize, QRect, QObject, QEvent)
-    from PyQt6.QtGui import (QPainter, QPixmap, QColor, QDesktopServices, QPen, QIcon,
-        QFont, QTextCharFormat, QTextCursor)
-
-    from PyQt6.QtWidgets import ( QApplication, QDialog, QDialogButtonBox, QGridLayout,
-        QLineEdit, QPushButton, QToolButton, QLabel, QApplication, QSizePolicy,
-        QTextEdit, QWidget, QHBoxLayout, QLayout,
-        QScrollArea, QVBoxLayout, QStyle,
-        QWidgetAction, QRadioButton, QColorDialog, QFontComboBox
+    from PyQt6.QtCore import QEvent, QEventLoop, QObject, QPoint, QRect, QSize, Qt, QTimer, QUrl, pyqtSignal
+    from PyQt6.QtGui import (
+        QColor,
+        QDesktopServices,
+        QFont,
+        QIcon,
+        QPainter,
+        QPen,
+        QPixmap,
+        QTextCharFormat,
+        QTextCursor,
+    )
+    from PyQt6.QtWidgets import (
+        QApplication,
+        QColorDialog,
+        QDialog,
+        QDialogButtonBox,
+        QFontComboBox,
+        QGridLayout,
+        QHBoxLayout,
+        QLabel,
+        QLayout,
+        QLineEdit,
+        QPushButton,
+        QRadioButton,
+        QScrollArea,
+        QSizePolicy,
+        QStyle,
+        QTextEdit,
+        QToolButton,
+        QVBoxLayout,
+        QWidget,
+        QWidgetAction,
     )
 except:
-    from PyQt5.QtCore import (Qt, pyqtSignal, QPoint, QEventLoop, QTimer, QUrl,
-        QSize, QRect, QObject, QEvent)
-    from PyQt5.QtGui import (QPainter, QPixmap, QColor, QDesktopServices, QPen, QIcon,
-        QFont, QTextCharFormat, QTextCursor)
-
-    from PyQt5.QtWidgets import ( QApplication, QDialog, QDialogButtonBox, QGridLayout,
-        QLineEdit, QPushButton, QToolButton, QLabel, QApplication, QSizePolicy,
-        QTextEdit, QWidget, QHBoxLayout, QLayout,
-        QScrollArea, QVBoxLayout, QStyle,
-        QWidgetAction, QRadioButton, QColorDialog, QFontComboBox
+    from PyQt5.QtCore import QEvent, QEventLoop, QObject, QPoint, QRect, QSize, Qt, QTimer, QUrl, pyqtSignal
+    from PyQt5.QtGui import (
+        QColor,
+        QDesktopServices,
+        QFont,
+        QIcon,
+        QPainter,
+        QPen,
+        QPixmap,
+        QTextCharFormat,
+        QTextCursor,
+    )
+    from PyQt5.QtWidgets import (
+        QApplication,
+        QColorDialog,
+        QDialog,
+        QDialogButtonBox,
+        QFontComboBox,
+        QGridLayout,
+        QHBoxLayout,
+        QLabel,
+        QLayout,
+        QLineEdit,
+        QPushButton,
+        QRadioButton,
+        QScrollArea,
+        QSizePolicy,
+        QStyle,
+        QTextEdit,
+        QToolButton,
+        QVBoxLayout,
+        QWidget,
+        QWidgetAction,
     )
 
 from __init__ import __version__
-from app_data import App, get_icon, basic_colors
-
+from app_data import App, basic_colors, get_icon
 
 
 class PaletteWidget(QLabel):
-    """ Color Palette that holds many colors"""
-    colorSelected = pyqtSignal(tuple)# in (r, g, b) format
+    """Color Palette that holds many colors"""
+
+    colorSelected = pyqtSignal(tuple)  # in (r, g, b) format
 
     def __init__(self, parent, colors=None, cols=6):
         QLabel.__init__(self, parent)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.colors = colors or basic_colors
-        self.color = None # (r,g,b) tuple
+        self.color = None  # (r,g,b) tuple
         self.cols = cols
-        self.rows = -(len(self.colors) // (-cols))# math.ceil() alternative
+        self.rows = -(len(self.colors) // (-cols))  # math.ceil() alternative
         self.cell_size = 22
         self.curr_index = 0
-        self.pixmap = QPixmap(self.cols*self.cell_size, self.rows*self.cell_size)
+        self.pixmap = QPixmap(self.cols * self.cell_size, self.rows * self.cell_size)
         self.drawPalette()
 
     def setColor(self, color):
-        """ color is (r,g,b) tuple. when color==None no color is selected """
+        """color is (r,g,b) tuple. when color==None no color is selected"""
         if color:
-            for i,clr in enumerate(self.colors):
-                if QColor(clr)==QColor(*color):
+            for i, clr in enumerate(self.colors):
+                if QColor(clr) == QColor(*color):
                     self.color = color
                     self.drawPalette()
                     return
         self.color = None
         self.drawPalette()
 
-
     def drawPalette(self):
         cols, rows, cell_size = self.cols, self.rows, self.cell_size
         curr_color = self.color and QColor(*self.color) or None
         self.pixmap.fill()
         painter = QPainter(self.pixmap)
-        for i,color in enumerate(self.colors):
+        for i, color in enumerate(self.colors):
             painter.setBrush(QColor(color))
-            x, y = (i%cols)*cell_size, (i//cols)*cell_size
-            if QColor(color)==curr_color:
-                painter.drawRect( x+1, y+1, cell_size-3, cell_size-3)
+            x, y = (i % cols) * cell_size, (i // cols) * cell_size
+            if QColor(color) == curr_color:
+                painter.drawRect(x + 1, y + 1, cell_size - 3, cell_size - 3)
                 # visual feedback for selected color cell
                 painter.setBrush(Qt.GlobalColor.white)
-                painter.drawRect( x+6, y+6, cell_size-13, cell_size-13)
+                painter.drawRect(x + 6, y + 6, cell_size - 13, cell_size - 13)
                 painter.setBrush(QColor(color))
             else:
-                painter.drawRect( x, y, cell_size-1, cell_size-1)
+                painter.drawRect(x, y, cell_size - 1, cell_size - 1)
         painter.end()
         self.setPixmap(self.pixmap)
 
     def mousePressEvent(self, ev):
         x, y = ev.pos().x(), ev.pos().y()
-        if x == 0 or y == 0: return
+        if x == 0 or y == 0:
+            return
         row = y // self.cell_size
         col = x // self.cell_size
         index = row * self.cols + col
@@ -98,7 +144,6 @@ class PaletteWidget(QLabel):
 
 
 class ColorChooserWidget(QWidget):
-
     colorSelected = pyqtSignal(tuple)
 
     def __init__(self, parent=None, colors=None):
@@ -107,9 +152,9 @@ class ColorChooserWidget(QWidget):
         self.noColorBtn = QRadioButton("None", self)
         self.palette = PaletteWidget(self, colors)
         self.moreColorsBtn = QPushButton("More Colors...", self)
-        layout.addWidget(self.noColorBtn, 0,0,1,1)
-        layout.addWidget(self.palette, 1,0,1,1)
-        layout.addWidget(self.moreColorsBtn, 2,0,1,1)
+        layout.addWidget(self.noColorBtn, 0, 0, 1, 1)
+        layout.addWidget(self.palette, 1, 0, 1, 1)
+        layout.addWidget(self.moreColorsBtn, 2, 0, 1, 1)
         # connect signals
         self.palette.colorSelected.connect(self.onColorSelect)
         self.noColorBtn.clicked.connect(self.onNoneButtonClick)
@@ -121,18 +166,18 @@ class ColorChooserWidget(QWidget):
 
     def setColor(self, color):
         self.color = color
-        self.noColorBtn.setChecked(color==None)
+        self.noColorBtn.setChecked(color == None)
         self.palette.setColor(color)
 
     def onColorSelect(self, color):
         self.setColor(color)
-        self.colorSelected.emit(color or tuple())# can not emit None
+        self.colorSelected.emit(color or tuple())  # can not emit None
 
     def onNoneButtonClick(self):
         self.onColorSelect(None)
 
     def onMoreColorsBtnClick(self):
-        color = self.color or (0,0,0)
+        color = self.color or (0, 0, 0)
         color = QColorDialog.getColor(QColor(*color), self)
         if color.isValid():
             self.onColorSelect(color.getRgb()[:3])
@@ -148,7 +193,7 @@ class ColorButton(QToolButton):
         action.setDefaultWidget(self.colorChooserPopup)
         self.addAction(action)
         self.colorChooserPopup.colorSelected.connect(self.setIconColor)
-        self.colorChooserPopup.colorSelected.connect(action.trigger)# to close popup
+        self.colorChooserPopup.colorSelected.connect(action.trigger)  # to close popup
 
     def popup(self):
         return self.colorChooserPopup
@@ -158,18 +203,20 @@ class ColorButton(QToolButton):
         self.popup().setColor(color)
 
     def setIconColor(self, color):
-        fill_color = color or (255,255,255)
-        pm = QPixmap(22,22)
+        fill_color = color or (255, 255, 255)
+        pm = QPixmap(22, 22)
         pm.fill(QColor(*fill_color))
         painter = QPainter(pm)
-        painter.drawRect(0,0,21,21)
+        painter.drawRect(0, 0, 21, 21)
         if not color:
-            painter.drawLine(0,0,21,21)
-            painter.drawLine(0,21,21,0)
+            painter.drawLine(0, 0, 21, 21)
+            painter.drawLine(0, 21, 21, 0)
         painter.end()
         self.setIcon(QIcon(pm))
 
+
 # ---------------------- Template Button Widget -------------------
+
 
 class FlowLayout(QLayout):
     def __init__(self, parent=None):
@@ -214,7 +261,7 @@ class FlowLayout(QLayout):
         return height
 
     def setGeometry(self, rect):
-        super(FlowLayout, self).setGeometry(rect)
+        super().setGeometry(rect)
         self._do_layout(rect, False)
 
     def sizeHint(self):
@@ -263,10 +310,10 @@ class FlowLayout(QLayout):
         return y + line_height - rect.y()
 
 
-
 # ---------------------- Template Button Widget -------------------
 class PixmapButton(QLabel):
-    """ displays a pixmap and works as button """
+    """displays a pixmap and works as button"""
+
     clicked = pyqtSignal(QLabel)
     doubleClicked = pyqtSignal()
 
@@ -297,7 +344,7 @@ class PixmapButton(QLabel):
             pm = self._pixmap.copy()
             painter = QPainter(pm)
             painter.setPen(QPen(Qt.GlobalColor.blue, 2))
-            painter.drawRect(1,1, pm.width()-2, pm.height()-2)
+            painter.drawRect(1, 1, pm.width() - 2, pm.height() - 2)
             painter.end()
             QLabel.setPixmap(self, pm)
         else:
@@ -309,7 +356,7 @@ class PixmapButton(QLabel):
         self._mouse_press_pos = ev.pos()
         self.clicked.emit(self)
 
-    #def mouseReleaseEvent(self, ev):
+    # def mouseReleaseEvent(self, ev):
     #    if ev.pos()==self._mouse_press_pos:
     #        self.clicked.emit()
 
@@ -317,11 +364,12 @@ class PixmapButton(QLabel):
         self.doubleClicked.emit()
 
 
-
 #  -------------------------- Search Box ---------------------------
 
+
 class SearchBox(QLineEdit):
-    """ A LineEdit with search icon and clear button """
+    """A LineEdit with search icon and clear button"""
+
     escapePressed = pyqtSignal()
     tabPressed = pyqtSignal()
     arrowPressed = pyqtSignal(int)
@@ -331,24 +379,26 @@ class SearchBox(QLineEdit):
         self.setStyleSheet("QLineEdit { padding: 2 22 2 22;}")
         # Create button for showing search icon
         self.searchButton = QToolButton(self)
-        self.searchButton.setStyleSheet("QToolButton { border: 0; background: transparent; width: 16px; height: 16px; }")
-        self.searchButton.setIcon(get_icon(':/icons/search'))
+        self.searchButton.setStyleSheet(
+            "QToolButton { border: 0; background: transparent; width: 16px; height: 16px; }"
+        )
+        self.searchButton.setIcon(get_icon(":/icons/search"))
         # Create button for showing clear icon
         self.clearButton = QToolButton(self)
         self.clearButton.setStyleSheet("QToolButton { border: 0; background: transparent; width: 16px; height: 16px; }")
-        self.clearButton.setIcon(get_icon(':/icons/clear'))
+        self.clearButton.setIcon(get_icon(":/icons/clear"))
         self.clearButton.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clearButton.clicked.connect(self.clear)
 
     def resizeEvent(self, ev):
-        self.searchButton.move(3,3)
-        self.clearButton.move(self.width()-22,3)
+        self.searchButton.move(3, 3)
+        self.clearButton.move(self.width() - 22, 3)
         QLineEdit.resizeEvent(self, ev)
 
     def event(self, ev):
         """This functions is used to handle tab key press.
-        Because, tab press event is not received by keyPressEvent() """
-        if ev.type()==QEvent.Type.KeyPress and ev.key()==Qt.Key.Key_Tab:
+        Because, tab press event is not received by keyPressEvent()"""
+        if ev.type() == QEvent.Type.KeyPress and ev.key() == Qt.Key.Key_Tab:
             self.tabPressed.emit()
             return True
         return QLineEdit.event(self, ev)
@@ -364,40 +414,41 @@ class SearchBox(QLineEdit):
         QLineEdit.keyPressEvent(self, ev)
 
 
-
 #  ----------------- Text Display or Input Dialog -----------------
 
+
 class TextBoxDialog(QDialog):
-    """ A text input or display dialog with copy/paste button """
+    """A text input or display dialog with copy/paste button"""
+
     def __init__(self, title, text, parent, mode="display"):
         QDialog.__init__(self, parent)
-        self.mode = mode # display or input
+        self.mode = mode  # display or input
         self.resize(480, 100)
         # create widgets
         self.titleWidget = QLabel(title, self)
         self.textBox = QLineEdit(text, self)
-        if mode=="input":
-            copy_paste_mode, btns = "Paste", QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel
-        else: # display text
+        if mode == "input":
+            copy_paste_mode, btns = "Paste", QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        else:  # display text
             copy_paste_mode, btns = "Copy", QDialogButtonBox.StandardButton.Close
             self.textBox.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.copyPasteBtn = QPushButton(copy_paste_mode, parent)
         self.btnBox = QDialogButtonBox(btns, parent=self)
         # layout widgets
         layout = QGridLayout(self)
-        layout.addWidget(self.titleWidget, 0,0, 1,2)
-        layout.addWidget(self.textBox, 1,0, 1,1)
-        layout.addWidget(self.copyPasteBtn, 1,1, 1,1)
-        layout.addWidget(self.btnBox, 2,0, 1,2)
+        layout.addWidget(self.titleWidget, 0, 0, 1, 2)
+        layout.addWidget(self.textBox, 1, 0, 1, 1)
+        layout.addWidget(self.copyPasteBtn, 1, 1, 1, 1)
+        layout.addWidget(self.btnBox, 2, 0, 1, 2)
 
         self.copyPasteBtn.clicked.connect(self.copyPaste)
         self.btnBox.accepted.connect(self.accept)
         self.btnBox.rejected.connect(self.reject)
 
     def copyPaste(self):
-        if self.mode == "display":# copy
+        if self.mode == "display":  # copy
             QApplication.clipboard().setText(self.textBox.text())
-        elif self.mode == "input":# paste
+        elif self.mode == "input":  # paste
             text = QApplication.clipboard().text()
             if text:
                 self.textBox.setText(text)
@@ -408,13 +459,15 @@ class TextBoxDialog(QDialog):
 
 # ------------------- Update Dialog -------------------
 
+
 class UpdateDialog(QDialog):
-    """ Dialog for checking for updates manually """
+    """Dialog for checking for updates manually"""
+
     def __init__(self, parent):
         QDialog.__init__(self, parent)
         self.setWindowTitle("Check for Update")
         layout = QGridLayout(self)
-        currentVersionLabel = QLabel("Current Version : %s"%__version__, self)
+        currentVersionLabel = QLabel("Current Version : %s" % __version__, self)
         self.latestVersionLabel = QLabel("Latest Release : x.x.x", self)
         self.textView = QTextEdit(self)
         self.textView.setReadOnly(True)
@@ -426,10 +479,10 @@ class UpdateDialog(QDialog):
         buttonLayout.addWidget(self.okBtn)
         buttonLayout.addWidget(closeBtn)
 
-        layout.addWidget(currentVersionLabel, 0,0,1,1)
-        layout.addWidget(self.latestVersionLabel, 1,0,1,1)
-        layout.addWidget(self.textView, 2,0,1,1)
-        layout.addWidget(buttonBox, 3,0,1,1)
+        layout.addWidget(currentVersionLabel, 0, 0, 1, 1)
+        layout.addWidget(self.latestVersionLabel, 1, 0, 1, 1)
+        layout.addWidget(self.textView, 2, 0, 1, 1)
+        layout.addWidget(buttonBox, 3, 0, 1, 1)
 
         closeBtn.clicked.connect(self.reject)
         self.okBtn.clicked.connect(self.onOkBtnClick)
@@ -438,20 +491,18 @@ class UpdateDialog(QDialog):
         self.latest_version = ""
 
     def enlarge(self):
-        """ show textView and enlarge window and place to center """
+        """show textView and enlarge window and place to center"""
         self.textView.show()
-        self.okBtn.setEnabled(False)# will be enabled if latest version found
-        self.resize(500,300)
-        wait(100)# let resize take effect
-
+        self.okBtn.setEnabled(False)  # will be enabled if latest version found
+        self.resize(500, 300)
+        wait(100)  # let resize take effect
 
     def onOkBtnClick(self):
         if self.latest_version:
             return self.download()
         # check for update
         self.textView.setPlainText("Checking for Update...")
-        self.move(self.pos() - QPoint(int((500-self.width())/2),
-                                      int((300-self.height())/2)))# place center
+        self.move(self.pos() - QPoint(int((500 - self.width()) / 2), int((300 - self.height()) / 2)))  # place center
         self.enlarge()
 
         try:
@@ -462,28 +513,26 @@ class UpdateDialog(QDialog):
             return
 
         if latest_version:
-            self.latestVersionLabel.setText("Latest Release : %s"%latest_version)
+            self.latestVersionLabel.setText("Latest Release : %s" % latest_version)
 
-        if is_later_than(latest_version, __version__):# latest version is available
+        if is_later_than(latest_version, __version__):  # latest version is available
             self.latest_version = latest_version
             self.changelog = changelog
             self.onNewVersionAvailable()
         else:
             self.textView.setPlainText("You are already using the latest version")
 
-
     def onNewVersionAvailable(self):
-        self.latestVersionLabel.setText("Latest Release : %s"%self.latest_version)
+        self.latestVersionLabel.setText("Latest Release : %s" % self.latest_version)
         self.textView.setPlainText(self.changelog)
         self.okBtn.setText("Download")
         self.okBtn.setEnabled(True)
 
-
     def download(self):
         filename = None
-        if platform.system()=="Windows":
+        if platform.system() == "Windows":
             filename = "ChemCanvas.exe"
-        elif platform.system()=="Linux":
+        elif platform.system() == "Linux":
             if which("dpkg") and "APPIMAGE" not in os.environ:
                 filename = "chemcanvas_all.deb"
             elif platform.machine() in ("aarch64", "x86_64"):
@@ -498,7 +547,7 @@ class UpdateDialog(QDialog):
 
 
 def latest_version_info(github_repo):
-    """ github repo name is in <username>/<repo> format e.g - ksharindam/chemcanvas """
+    """github repo name is in <username>/<repo> format e.g - ksharindam/chemcanvas"""
     latest_version = ""
     changelog = ""
     url = "https://api.github.com/repos/%s/releases/latest" % github_repo
@@ -508,18 +557,18 @@ def latest_version_info(github_repo):
     except:
         raise RuntimeError("Failed to connect !\nCheck your internet connection.")
 
-    pos = text.index('"tag_name"')# parse "tag_name": "v0.1.2"
+    pos = text.index('"tag_name"')  # parse "tag_name": "v0.1.2"
     if pos >= 0:
-        begin = text.index('"', pos+10) + 2
+        begin = text.index('"', pos + 10) + 2
         end = text.index('"', begin)
         latest_version = text[begin:end]
     else:
         raise RuntimeError("Unable to parse release version !")
 
     # body contains changelog and release info
-    pos = text.index("\"body\"")# parse "body": "### Changelog\r\n4.4.1 : fixed bug \r\n"
+    pos = text.index('"body"')  # parse "body": "### Changelog\r\n4.4.1 : fixed bug \r\n"
     if pos >= 0:
-        begin = text.index('"', pos+6) + 1
+        begin = text.index('"', pos + 6) + 1
         end = text.index('"', begin)
         body = text[begin:end]
         changelog = "\n".join(body.split("\\r\\n"))
@@ -528,7 +577,7 @@ def latest_version_info(github_repo):
 
 
 def is_later_than(versionA, versionB):
-    """ check if versionA is later than versionB (versions must be in x.x.x format) """
+    """check if versionA is later than versionB (versions must be in x.x.x format)"""
     try:
         listA = versionA.split(".")
         listB = versionB.split(".")
@@ -544,9 +593,11 @@ def is_later_than(versionA, versionB):
 
 
 class UpdateChecker(QObject):
-    """ used as worker object to check for update in background in separate thread """
+    """used as worker object to check for update in background in separate thread"""
+
     # latest_version is empty when update check fails
-    updateCheckFinished = pyqtSignal(str,str)# str latest_version, str changelog
+    updateCheckFinished = pyqtSignal(str, str)  # str latest_version, str changelog
+
     def __init__(self, current_version):
         QObject.__init__(self)
         self.current_version = current_version
@@ -559,20 +610,20 @@ class UpdateChecker(QObject):
                 self.updateCheckFinished.emit(latest_version, changelog)
             else:
                 self.updateCheckFinished.emit(self.current_version, "")
-        except RuntimeError as e:
-            #print(str(e))
-            self.updateCheckFinished.emit("","")
+        except RuntimeError:
+            # print(str(e))
+            self.updateCheckFinished.emit("", "")
 
 
 class ErrorDialog(QDialog):
     def __init__(self, parent, title, description):
         QDialog.__init__(self, parent)
         self.setWindowTitle("Error !")
-        self.resize(480,320)
+        self.resize(480, 320)
         layout = QVBoxLayout(self)
         titleContainer = QWidget(self)
         titleLayout = QHBoxLayout(titleContainer)
-        titleLayout.setContentsMargins(0,0,0,0)
+        titleLayout.setContentsMargins(0, 0, 0, 0)
         iconLabel = QLabel(titleContainer)
         pm = iconLabel.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxWarning).pixmap(32)
         iconLabel.setPixmap(pm)
@@ -588,7 +639,7 @@ class ErrorDialog(QDialog):
         # buttonbox
         buttonBox = QWidget(self)
         buttonLayout = QHBoxLayout(buttonBox)
-        buttonLayout.setContentsMargins(0,0,0,0)
+        buttonLayout.setContentsMargins(0, 0, 0, 0)
         buttonLayout.addStretch()
         buttonLayout.addWidget(copyBtn)
         buttonLayout.addWidget(closeBtn)
@@ -611,10 +662,9 @@ def wait(millisec):
     loop.exec()
 
 
-
-
 class TextEdit(QDialog):
-    """ Text editor for TextTool """
+    """Text editor for TextTool"""
+
     def __init__(self, parent):
         QDialog.__init__(self, parent)
         self.setWindowFlags(Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
@@ -622,54 +672,60 @@ class TextEdit(QDialog):
         self.formattingBtnContainer = QWidget(self)
         formattingLayout = QHBoxLayout(self.formattingBtnContainer)
         formattingLayout.setSpacing(0)
-        formattingLayout.setContentsMargins(0,0,0,0)
+        formattingLayout.setContentsMargins(0, 0, 0, 0)
         self.boldBtn = QToolButton(self)
-        self.boldBtn.setIconSize(QSize(22,22))
+        self.boldBtn.setIconSize(QSize(22, 22))
         self.boldBtn.setIcon(QIcon(":/icons/bold.png"))
         self.boldBtn.setToolTip("Bold")
         self.boldBtn.setCheckable(True)
         self.italicBtn = QToolButton(self)
-        self.italicBtn.setIconSize(QSize(22,22))
+        self.italicBtn.setIconSize(QSize(22, 22))
         self.italicBtn.setIcon(QIcon(":/icons/italic.png"))
         self.italicBtn.setToolTip("Italic")
         self.italicBtn.setCheckable(True)
         self.underlineBtn = QToolButton(self)
-        self.underlineBtn.setIconSize(QSize(22,22))
+        self.underlineBtn.setIconSize(QSize(22, 22))
         self.underlineBtn.setIcon(QIcon(":/icons/underline.png"))
         self.underlineBtn.setToolTip("Underline")
         self.underlineBtn.setCheckable(True)
         self.subscriptBtn = QToolButton(self)
-        self.subscriptBtn.setIconSize(QSize(22,22))
+        self.subscriptBtn.setIconSize(QSize(22, 22))
         self.subscriptBtn.setIcon(QIcon(":/icons/subscript.png"))
         self.subscriptBtn.setToolTip("Subscript")
         self.subscriptBtn.setCheckable(True)
         self.superscriptBtn = QToolButton(self)
-        self.superscriptBtn.setIconSize(QSize(22,22))
+        self.superscriptBtn.setIconSize(QSize(22, 22))
         self.superscriptBtn.setIcon(QIcon(":/icons/superscript.png"))
         self.superscriptBtn.setToolTip("Superscript")
         self.superscriptBtn.setCheckable(True)
         self.formulaBtn = QToolButton(self)
-        self.formulaBtn.setIconSize(QSize(50,22))
+        self.formulaBtn.setIconSize(QSize(50, 22))
         self.formulaBtn.setIcon(QIcon(":/icons/formula.png"))
         self.formulaBtn.setToolTip("Subscript Numbers")
         self.textEdit = QTextEdit(self)
         self.symbolContainer = QWidget(self)
         symbolLayout = QGridLayout(self.symbolContainer)
         symbolLayout.setSpacing(0)
-        symbolLayout.setContentsMargins(0,0,0,0)
+        symbolLayout.setContentsMargins(0, 0, 0, 0)
         symbols = ["°", "Δ", "α", "β", "γ", "δ", "λ", "μ", "ν", "π", "σ", "‡"]
-        for i,symbol in enumerate(symbols):
+        for i, symbol in enumerate(symbols):
             btn = QToolButton(self.symbolContainer)
             btn.setText(symbol)
             btn.clicked.connect(self.onSymbolClick)
-            symbolLayout.addWidget(btn, i//2, i%2, 1,1)
+            symbolLayout.addWidget(btn, i // 2, i % 2, 1, 1)
         # layout toplevel widgets
-        layout.addWidget(self.formattingBtnContainer, 0,1,1,1)
-        layout.addWidget(self.symbolContainer, 1,0,1,1)
-        layout.addWidget(self.textEdit, 1,1,1,1)
+        layout.addWidget(self.formattingBtnContainer, 0, 1, 1, 1)
+        layout.addWidget(self.symbolContainer, 1, 0, 1, 1)
+        layout.addWidget(self.textEdit, 1, 1, 1, 1)
         # layout formattings buttons
-        for widget in (self.boldBtn, self.italicBtn, self.underlineBtn,
-                        self.subscriptBtn, self.superscriptBtn, self.formulaBtn):
+        for widget in (
+            self.boldBtn,
+            self.italicBtn,
+            self.underlineBtn,
+            self.subscriptBtn,
+            self.superscriptBtn,
+            self.formulaBtn,
+        ):
             formattingLayout.addWidget(widget)
         # connect signals
         self.boldBtn.clicked.connect(self.toggleBold)
@@ -694,15 +750,15 @@ class TextEdit(QDialog):
         self.textEdit.insertPlainText(self.sender().text())
 
     def onCharFormatChange(self, fmt):
-        self.boldBtn.setChecked(fmt.fontWeight()==QFont.Weight.Bold)
+        self.boldBtn.setChecked(fmt.fontWeight() == QFont.Weight.Bold)
         self.italicBtn.setChecked(fmt.fontItalic())
         self.underlineBtn.setChecked(fmt.fontUnderline())
-        self.subscriptBtn.setChecked(fmt.verticalAlignment()==QTextCharFormat.VerticalAlignment.AlignSubScript)
-        self.superscriptBtn.setChecked(fmt.verticalAlignment()==QTextCharFormat.VerticalAlignment.AlignSuperScript)
+        self.subscriptBtn.setChecked(fmt.verticalAlignment() == QTextCharFormat.VerticalAlignment.AlignSubScript)
+        self.superscriptBtn.setChecked(fmt.verticalAlignment() == QTextCharFormat.VerticalAlignment.AlignSuperScript)
 
     def toggleBold(self):
         fmt = self.textEdit.textCursor().charFormat()
-        weight = QFont.Weight.Bold if fmt.fontWeight()<QFont.Weight.Bold else QFont.Weight.Normal
+        weight = QFont.Weight.Bold if fmt.fontWeight() < QFont.Weight.Bold else QFont.Weight.Normal
         self.textEdit.setFontWeight(weight)
 
     def toggleItalic(self):
@@ -715,7 +771,7 @@ class TextEdit(QDialog):
 
     def toggleSubscript(self):
         fmt = self.textEdit.textCursor().charFormat()
-        if fmt.verticalAlignment()==QTextCharFormat.VerticalAlignment.AlignSubScript:
+        if fmt.verticalAlignment() == QTextCharFormat.VerticalAlignment.AlignSubScript:
             fmt.setVerticalAlignment(QTextCharFormat.VerticalAlignment.AlignNormal)
         else:
             fmt.setVerticalAlignment(QTextCharFormat.VerticalAlignment.AlignSubScript)
@@ -723,7 +779,7 @@ class TextEdit(QDialog):
 
     def toggleSuperscript(self):
         fmt = self.textEdit.textCursor().charFormat()
-        if fmt.verticalAlignment()==QTextCharFormat.VerticalAlignment.AlignSuperScript:
+        if fmt.verticalAlignment() == QTextCharFormat.VerticalAlignment.AlignSuperScript:
             fmt.setVerticalAlignment(QTextCharFormat.VerticalAlignment.AlignNormal)
         else:
             fmt.setVerticalAlignment(QTextCharFormat.VerticalAlignment.AlignSuperScript)
@@ -738,20 +794,20 @@ class TextEdit(QDialog):
             text = self.textEdit.toPlainText()
             start = 0
         # [( subscript numbers next to alphabet or bracket
-        for m in re.finditer("([A-Za-z)\]])(\d+)", text):
-            cur.setPosition(start+m.end() - len(m.group(2)))
-            cur.setPosition(start+m.end(), QTextCursor.MoveMode.KeepAnchor)
-            fmt =  QTextCharFormat()
+        for m in re.finditer(r"([A-Za-z)\]])(\d+)", text):
+            cur.setPosition(start + m.end() - len(m.group(2)))
+            cur.setPosition(start + m.end(), QTextCursor.MoveMode.KeepAnchor)
+            fmt = QTextCharFormat()
             fmt.setVerticalAlignment(QTextCharFormat.VerticalAlignment.AlignSubScript)
             cur.mergeCharFormat(fmt)
 
     def setText(self, text):
-        """ set html text """
+        """set html text"""
         self.textEdit.setHtml(text)
         self.textEdit.moveCursor(QTextCursor.MoveOperation.End)
 
     def getText(self):
-        """ get html text """
+        """get html text"""
         text = self.textEdit.toPlainText()
         result = ""
         cur = self.textEdit.textCursor()
@@ -759,12 +815,12 @@ class TextEdit(QDialog):
         prev_bold, prev_italic, prev_underline = False, False, False
         prev_v_align = QTextCharFormat.VerticalAlignment.AlignNormal
         for i in range(len(text)):
-            cur.setPosition(i+1)
+            cur.setPosition(i + 1)
             start_tags = []
             end_tags = []
-            if  (fmt := cur.charFormat()) != prev_fmt:
+            if (fmt := cur.charFormat()) != prev_fmt:
                 # bold
-                if (bold := fmt.fontWeight()==QFont.Weight.Bold) != prev_bold:
+                if (bold := fmt.fontWeight() == QFont.Weight.Bold) != prev_bold:
                     if bold:
                         start_tags.append("<b>")
                     else:
@@ -786,13 +842,13 @@ class TextEdit(QDialog):
                     prev_underline = underline
                 # subscript and superscript
                 if (v_align := fmt.verticalAlignment()) != prev_v_align:
-                    if prev_v_align==QTextCharFormat.VerticalAlignment.AlignSubScript:
+                    if prev_v_align == QTextCharFormat.VerticalAlignment.AlignSubScript:
                         end_tags.append("</sub>")
-                    elif prev_v_align==QTextCharFormat.VerticalAlignment.AlignSuperScript:
+                    elif prev_v_align == QTextCharFormat.VerticalAlignment.AlignSuperScript:
                         end_tags.append("</sup>")
-                    if v_align==QTextCharFormat.VerticalAlignment.AlignSubScript:
+                    if v_align == QTextCharFormat.VerticalAlignment.AlignSubScript:
                         start_tags.append("<sub>")
-                    elif v_align==QTextCharFormat.VerticalAlignment.AlignSuperScript:
+                    elif v_align == QTextCharFormat.VerticalAlignment.AlignSuperScript:
                         start_tags.append("<sup>")
                     prev_v_align = v_align
             prev_fmt = fmt
@@ -806,8 +862,8 @@ class TextEdit(QDialog):
                 result += "</i>"
             if prev_underline:
                 result += "</u>"
-            if prev_v_align==QTextCharFormat.VerticalAlignment.AlignSubScript:
+            if prev_v_align == QTextCharFormat.VerticalAlignment.AlignSubScript:
                 result += "</sub>"
-            elif prev_v_align==QTextCharFormat.VerticalAlignment.AlignSuperScript:
+            elif prev_v_align == QTextCharFormat.VerticalAlignment.AlignSuperScript:
                 result += "</sup>"
         return result.replace("\n", "<br/>")

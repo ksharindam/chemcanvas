@@ -59,4 +59,3 @@ parts:
     override-prime: |
       sed -i -e 's\^Icon=.*\Icon=${SNAP}/meta/gui/chemcanvas.svg\g' $SNAPCRAFT_STAGE/meta/gui/chemcanvas.desktop
       craftctl default
-

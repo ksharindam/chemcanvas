@@ -68,7 +68,7 @@ VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Arindam Chaudhuri <arind
 Section "MainSection" SEC01
   ; Delete files from previous version
   RMDir /r "$INSTDIR\_internal"
-  
+
   ; Install this version
   SetOutPath "$INSTDIR"
   SetOverwrite try

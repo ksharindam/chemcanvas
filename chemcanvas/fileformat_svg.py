@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2025-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
 import io
@@ -9,9 +8,9 @@ from fileformat import *
 from fileformat_ccdx import Ccdx
 
 
-
 class Svg(FileFormat):
-    """ for read-write of editable svg file """
+    """for read-write of editable svg file"""
+
     readable_formats = [("SVG (editable)", "svg")]
     writable_formats = [("SVG (editable)", "svg")]
 
@@ -38,13 +37,12 @@ class Svg(FileFormat):
             self.message = str(e)
             return
 
-
     def write(self, doc, filename):
         string = self.generate_string(doc)
         if not string:
             return
         try:
-            with io.open(filename, "w", encoding="utf-8") as out_file:
+            with open(filename, "w", encoding="utf-8") as out_file:
                 out_file.write(string)
             return
         except:

@@ -1,29 +1,30 @@
-# -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
+import csv
+import glob
 import os
-import csv, glob
+
 try:
-    from PyQt6.QtCore import QObject, QTimer, Qt, QSettings, QLockFile
-    from PyQt6.QtWidgets import (QMessageBox, QDialog, QGridLayout, QCheckBox,
-            QLabel, QSpinBox, QDialogButtonBox)
+    from PyQt6.QtCore import QLockFile, QObject, QSettings, Qt, QTimer
+    from PyQt6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QLabel, QMessageBox, QSpinBox
 except:
-    from PyQt5.QtCore import QObject, QTimer, Qt, QSettings, QLockFile
-    from PyQt5.QtWidgets import (QMessageBox, QDialog, QGridLayout, QCheckBox,
-            QLabel, QSpinBox, QDialogButtonBox)
+    from PyQt5.QtCore import QLockFile, QObject, QSettings, Qt, QTimer
+    from PyQt5.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QLabel, QMessageBox, QSpinBox
 
 from app_data import App, Settings
 from fileformat_ccdx import Ccdx
 
 # ------------------------- AUTOSAVE MANAGER --------------------------
 
+
 class AutosaveManager(QObject):
-    """ Saves and restores session for crash recovery. Restores both saved
+    """Saves and restores session for crash recovery. Restores both saved
     and unsaved tabs. Saves backup data in DATA_DIR/autosaves dirctory.
     Saves metadata as autosaves-<pid>.ccdx and documents as <pid>-<tab_id>.ccdx
     To avoid name collision between different window, process id (pid) is used.
     A companion lock file is created using QLockFile so that other app instances
     can check if the app crashed or still running"""
+
     def __init__(self, window):
         super().__init__(window)
         self.window = window
@@ -42,20 +43,19 @@ class AutosaveManager(QObject):
     def is_supported(self):
         return not os.path.exists("/.flatpak-info")
 
-
     def autosave_all(self):
         # remove previous autosaved files, before autosaving again
         self.remove_all_backups()
         # metadata is list of [tab_id, unsaved, original_filepath]
         metadata = []
-        canvas_dict = {} # <tab_id: canvas> dictionary
+        canvas_dict = {}  # <tab_id: canvas> dictionary
         # iterate over tabs in the window's tabWidget
         for tab in self.window.tabs:
             canvas = tab.canvas
-            if not canvas.objects:# skip if empty canvas
+            if not canvas.objects:  # skip if empty canvas
                 continue
             # if file saved, just backup the filename only
-            unsaved = str(not canvas.is_saved) # must be string for csv writer to work
+            unsaved = str(not canvas.is_saved)  # must be string for csv writer to work
             metadata.append([str(tab.id), unsaved, tab.filename])
             canvas_dict[str(tab.id)] = canvas
         # nothing to write
@@ -80,7 +80,7 @@ class AutosaveManager(QObject):
             print(e)
 
         for tab_id, unsaved, filepath in metadata:
-            if unsaved=="False":
+            if unsaved == "False":
                 continue
             backup_path = self.autosave_dir + f"/{self.id}-{tab_id}.ccdx"
             try:
@@ -89,7 +89,6 @@ class AutosaveManager(QObject):
                 writer.write(doc, backup_path)
             except Exception as e:
                 print(e)
-
 
     def remove_backup_for_tab(self, tab):
         if not self.is_supported:
@@ -100,7 +99,6 @@ class AutosaveManager(QObject):
         except:
             pass
 
-
     def remove_all_backups(self):
         if not self.is_supported:
             return
@@ -110,7 +108,7 @@ class AutosaveManager(QObject):
         try:
             os.remove(self.autosave_dir + f"/autosaves-{uid}.csv")
             # release the lockfile
-            if uid==self.id:
+            if uid == self.id:
                 self.lockfile.unlock()
             else:
                 lockfile = QLockFile(self.autosave_dir + f"/autosaves-{uid}.lock")
@@ -125,40 +123,48 @@ class AutosaveManager(QObject):
                 pass
 
     def check_and_offer_restore(self):
-        """ Called at startup: if autosaves exist, offer to restore them.
-        returns True if restored """
+        """Called at startup: if autosaves exist, offer to restore them.
+        returns True if restored"""
         if not self.is_supported:
             return
-        metadata = [] # list of [uid, tab_id, unsaved, filepath]
+        metadata = []  # list of [uid, tab_id, unsaved, filepath]
         # find autosaves
         files = [f for f in glob.glob(self.autosave_dir + "/autosaves-*.csv")]
         for f in files:
             basename = os.path.basename(f)
             uid = basename[10:-4]
-            if uid==self.id:
+            if uid == self.id:
                 continue
             lockfile = QLockFile(self.autosave_dir + f"/autosaves-{uid}.lock")
-            if not lockfile.tryLock(0):# program created this still running
+            if not lockfile.tryLock(0):  # program created this still running
                 continue
             lockfile.unlock()
             # load autosave info
             try:
-                with open(self.autosave_dir + f"/autosaves-{uid}.csv", "r") as csvfile:
+                with open(self.autosave_dir + f"/autosaves-{uid}.csv") as csvfile:
                     reader = csv.reader(csvfile)
                     for row in reader:
-                        metadata.append([uid]+row)
+                        metadata.append([uid] + row)
             except:
                 pass
 
         if not metadata:
             return False
         msg = "Autosaves from previous session were found.\nWould you like to restore them now?"
-        if QMessageBox.question(self.window, "Restore Autosaves?", msg,
-                                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes) != QMessageBox.StandardButton.Yes:
+        if (
+            QMessageBox.question(
+                self.window,
+                "Restore Autosaves?",
+                msg,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+            != QMessageBox.StandardButton.Yes
+        ):
             return False
         for uid, tab_id, unsaved, filepath in metadata:
             try:
-                if unsaved=="True":
+                if unsaved == "True":
                     path = self.autosave_dir + f"/{uid}-{tab_id}.ccdx"
                     tab = self.window.newTab()
                     self.window.openFile(path, is_backup=True)
@@ -178,14 +184,17 @@ class AutosaveManager(QObject):
 
     def show_settings(self):
         if not self.is_supported:
-            QMessageBox.information(self.window, "AutoSave not Supported",
-            "AutoSave features does not work on Flatpak. \nYou can use other formats like snap, deb package \nor pip-install to use this feature")
+            QMessageBox.information(
+                self.window,
+                "AutoSave not Supported",
+                "AutoSave features does not work on Flatpak. \nYou can use other formats like snap, deb package \nor pip-install to use this feature",
+            )
             return
         dlg = AutosaveSettingsDialog(self.window)
-        if dlg.exec()==QDialog.DialogCode.Accepted:
+        if dlg.exec() == QDialog.DialogCode.Accepted:
             enable, interval = dlg.getValues()
             if enable:
-                self.timer.start(interval*1000)
+                self.timer.start(interval * 1000)
             elif self.timer.isActive():
                 self.timer.stop()
             Settings.autosave = enable
@@ -199,7 +208,7 @@ class AutosaveSettingsDialog(QDialog):
     def __init__(self, parent):
         QDialog.__init__(self, parent)
         self.setWindowTitle("AutoSave Settings")
-        self.resize(240,100)
+        self.resize(240, 100)
         layout = QGridLayout(self)
 
         self.enableBtn = QCheckBox("Enable AutoSave", self)
@@ -213,18 +222,17 @@ class AutosaveSettingsDialog(QDialog):
         self.intervalSpin.setSingleStep(20)
         self.intervalSpin.setValue(Settings.autosave_interval)
 
-        self.btnBox = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel, self)
+        self.btnBox = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel, self
+        )
 
-        layout.addWidget(self.enableBtn, 0,0,1,2)
-        layout.addWidget(self.intervalLabel, 1,0,1,1)
-        layout.addWidget(self.intervalSpin, 1,1,1,1)
-        layout.addWidget(self.btnBox, 2,0,1,2)
+        layout.addWidget(self.enableBtn, 0, 0, 1, 2)
+        layout.addWidget(self.intervalLabel, 1, 0, 1, 1)
+        layout.addWidget(self.intervalSpin, 1, 1, 1, 1)
+        layout.addWidget(self.btnBox, 2, 0, 1, 2)
 
         self.btnBox.accepted.connect(self.accept)
         self.btnBox.rejected.connect(self.reject)
 
-
     def getValues(self):
         return self.enableBtn.isChecked(), self.intervalSpin.value()
-
-

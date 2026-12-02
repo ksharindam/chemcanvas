@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2024-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
 import copy
@@ -30,18 +29,18 @@ class UndoManager:
 
     def clean(self):
         self._pos = -1
-        self._saved_to_disk_pos = 0# index of saved to disk
+        self._saved_to_disk_pos = 0  # index of saved to disk
         for record in self._stack:
             record.clean()
         self._stack.clear()
 
-    def save_current_state(self, name=''):
-        """ push current canvas state to the stack """
-        if len( self._stack)-1 > self._pos:
-            del self._stack[(self._pos+1):]
+    def save_current_state(self, name=""):
+        """push current canvas state to the stack"""
+        if len(self._stack) - 1 > self._pos:
+            del self._stack[(self._pos + 1) :]
             if self._saved_to_disk_pos > self._pos:
-                self._saved_to_disk_pos = -1# means not in the stack
-        if len( self._stack) >= self.MAX_UNDO_LEVELS:
+                self._saved_to_disk_pos = -1  # means not in the stack
+        if len(self._stack) >= self.MAX_UNDO_LEVELS:
             del self._stack[0]
             self._pos -= 1
             self._saved_to_disk_pos -= 1
@@ -60,17 +59,16 @@ class UndoManager:
     def redo(self):
         """redoes the last undone step, returns number of redos available"""
         self._pos += 1
-        if self._pos < len( self._stack):
-            self._stack[ self._pos].restore_state()
+        if self._pos < len(self._stack):
+            self._stack[self._pos].restore_state()
         else:
-            self._pos = len( self._stack)-1
-        return len(self._stack) - self._pos -1
-
+            self._pos = len(self._stack) - 1
+        return len(self._stack) - self._pos - 1
 
     def get_last_record_name(self):
         """returns the last closed record name"""
         if self._pos >= 1:
-            return self._stack[self._pos-1].name
+            return self._stack[self._pos - 1].name
         else:
             return None
 
@@ -78,18 +76,18 @@ class UndoManager:
         """deletes the last record, useful for concatenation of several records to one;
         especially powerful in combination with named records"""
         if self._pos > 0:
-            del self._stack[ self._pos-1]
-            if self._saved_to_disk_pos == self._pos-1:# not in the stack
+            del self._stack[self._pos - 1]
+            if self._saved_to_disk_pos == self._pos - 1:  # not in the stack
                 self._saved_to_disk_pos = -1
             elif self._saved_to_disk_pos >= self._pos:
                 self._saved_to_disk_pos -= 1
             self._pos -= 1
 
-    def can_undo( self):
+    def can_undo(self):
         return bool(self._pos)
 
-    def can_redo( self):
-        return bool( len(self._stack) - self._pos - 1)
+    def can_redo(self):
+        return bool(len(self._stack) - self._pos - 1)
 
     def has_unsaved_changes(self):
         return self._saved_to_disk_pos != self._pos
@@ -100,15 +98,16 @@ class UndoManager:
 
 ##-------------------- STATE RECORD --------------------
 
+
 class CanvasState:
-    """ It saves current canvas state, and can restore whenever necessary """
+    """It saves current canvas state, and can restore whenever necessary"""
 
     def __init__(self, canvas, name):
         self.canvas = canvas
         self.name = name
-        self.top_levels = self.canvas.objects[:]# list of top level objects on canvas
-        self.objects = self.get_objects_on_canvas()# list of objects whose attributes are stored
-        self.records = []# attribute values of above objects
+        self.top_levels = self.canvas.objects[:]  # list of top level objects on canvas
+        self.objects = self.get_objects_on_canvas()  # list of objects whose attributes are stored
+        self.records = []  # attribute values of above objects
         for o in self.objects:
             rec = {}
             for a in o.meta__undo_properties:
@@ -125,7 +124,7 @@ class CanvasState:
         del self.records
 
     def get_objects_on_canvas(self):
-        """ recursively list of all objects on canvas (toplevel and non-toplevel) """
+        """recursively list of all objects on canvas (toplevel and non-toplevel)"""
         stack = list(self.canvas.objects)
         result = []
         while len(stack):
@@ -140,8 +139,8 @@ class CanvasState:
         """sets the system to the recorded state (update is done only where necessary,
         not changed values are not touched)."""
         current_objects = set(self.get_objects_on_canvas())
-        to_be_added = set(self.objects) - current_objects # previously deleted objects
-        to_be_removed = current_objects - set(self.objects) # previously added objects
+        to_be_added = set(self.objects) - current_objects  # previously deleted objects
+        to_be_removed = current_objects - set(self.objects)  # previously added objects
 
         changed_objs = set()
         changed_objs |= to_be_added
@@ -149,12 +148,12 @@ class CanvasState:
         for i, o in enumerate(self.objects):
             changed = 0
             for a in o.meta__undo_properties:
-                if self.records[i][a] != getattr( o, a):
-                    setattr( o, a, self.records[i][a])
+                if self.records[i][a] != getattr(o, a):
+                    setattr(o, a, self.records[i][a])
                     changed = 1
             for a in o.meta__undo_copy:
                 if self.records[i][a] != o.__dict__[a]:
-                    o.__dict__[a] = copy.copy( self.records[i][a])
+                    o.__dict__[a] = copy.copy(self.records[i][a])
                     changed = 1
 
             if changed:
@@ -167,23 +166,21 @@ class CanvasState:
         to_redraw = changed_objs.copy()
         for o in changed_objs:
             # atom is changed, bonds also need to redraw
-            if o.class_name == 'Atom':
+            if o.class_name == "Atom":
                 to_redraw |= set(o.bonds)
                 to_redraw |= set(o.molecule.delocalizations)
             # if bond changed, attached atoms must be redrawn first
-            elif o.class_name == 'Bond':
+            elif o.class_name == "Bond":
                 to_redraw |= set(o.atoms)
 
         to_redraw -= to_be_removed
         for o in to_be_removed:
-            o.delete_from_canvas()# this also unfocus the object
+            o.delete_from_canvas()  # this also unfocus the object
 
         # now redrawing
-        to_redraw = sorted(to_redraw, key=lambda obj : obj.redraw_priority)
+        to_redraw = sorted(to_redraw, key=lambda obj: obj.redraw_priority)
         for o in to_redraw:
             o.canvas = self.canvas
             o.draw()
 
         self.canvas.objects = self.top_levels[:]
-
-
