@@ -65,11 +65,12 @@ format.indent-style = "space"
 format.quote-style = "double"
 format.skip-magic-trailing-comma = false
 lint.select = [
-  "B",  # flake8-bugbear
-  "E",  # pycodestyle, errors
-  "F",  # pyflakes
-  "I",  # isort
-  "UP", # pyupgrade
+  "B",    # flake8-bugbear
+  "E",    # pycodestyle, errors
+  "F",    # pyflakes
+  "I",    # isort
+  "UP",   # pyupgrade
+  "W605", # an invalid escape sequence (regexes)
 ]
 lint.ignore = [
   "E501", # a line too long
