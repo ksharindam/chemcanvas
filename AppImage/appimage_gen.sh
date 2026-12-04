@@ -106,4 +106,4 @@ if [ "$ARCH" = "amd64" ]; then
     appimagetool -u "zsync|https://github.com/ksharindam/chemcanvas/releases/latest/download/ChemCanvas-x86_64.AppImage.zsync" AppDir
 else
     appimagetool --appimage-extract-and-run AppDir
-done
+fi
