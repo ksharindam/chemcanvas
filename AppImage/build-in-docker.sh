@@ -2,7 +2,7 @@
 
 set -euxo pipefail
 
-image=ubuntu:22.04
+image=debian:12
 
 case "$ARCH" in
     x86_64)
@@ -49,9 +49,9 @@ apt update
 # prevent tzdata from asking timezone during install
 DEBIAN_FRONTEND=noninteractive TZ="Asia/Kolkata" apt install -y tzdata
 apt install -y python3 python3-pip wget file
-apt install -y python3-pyqt5 pyqt5-dev-tools qt5ct qtwayland5
+apt install -y python3-pyqt6 pyqt6-dev-tools qt6ct qt6-wayland
 
-pip3 install pyinstaller
+pip3 install --break-system-packages pyinstaller
 
 wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${ARCH}.AppImage"
 wget -q "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${ARCH}.AppImage"
@@ -64,5 +64,8 @@ mv linuxdeploy*AppImage /usr/bin/linuxdeploy
 bash -eux /source/AppImage/appimage_gen.sh
 
 chown "$OUT_UID" ChemCanvas*.AppImage
+if [ -f *.zsync ]; then
+    chown "$OUT_UID" ChemCanvas*.AppImage.zsync
+fi
 
 EOF
