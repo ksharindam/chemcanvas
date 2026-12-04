@@ -962,10 +962,10 @@
     <bond atoms="454 460"/>
   </molecule>
   <molecule name="Phenanthroline" category="Heterocycle" template_atom="463" template_bond="464">
-    <atom symbol="C" pos="32.9664,43.9201" id="477"/>
+    <atom symbol="N" pos="32.9664,43.9201" id="477"/>
     <atom symbol="C" pos="18,52.56" id="463"/>
     <atom symbol="C" pos="18,69.84" id="475"/>
-    <atom symbol="N" pos="32.9664,78.4801" id="467"/>
+    <atom symbol="C" pos="32.9664,78.4801" id="467"/>
     <atom symbol="C" pos="47.9329,52.56" id="470"/>
     <atom symbol="C" pos="47.9329,69.84" id="465"/>
     <atom symbol="C" pos="62.897,78.4787" id="466"/>
