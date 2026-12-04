@@ -1,5 +1,5 @@
 name: chemcanvas
-version: '0.14.8'
+version: '0.15.2'
 license: GPL-3.0-or-later
 title: ChemCanvas
 summary: Chemical structure drawing tool
@@ -31,7 +31,7 @@ apps:
     plugs: [desktop, wayland, unity7, home, network, opengl]
     environment:
       PYTHONPATH: $SNAP/usr/lib/python3/dist-packages:${PYTHONPATH}
-      QT_PLUGIN_PATH: $SNAP/usr/lib/x86_64-linux-gnu/qt5/plugins
+      QT_PLUGIN_PATH: $SNAP/usr/lib/x86_64-linux-gnu/qt6/plugins
 
 
 parts:
@@ -40,11 +40,11 @@ parts:
     source: .
     # build dependency
     build-packages:
-      - pyqt5-dev-tools
+      - pyqt6-dev-tools
     # runtime dependency to be bundled
     stage-packages:
-      - python3-pyqt5
-      - qtwayland5
+      - python3-pyqt6
+      - qt6-wayland
 
   dekstop:
     plugin: dump
