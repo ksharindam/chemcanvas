@@ -86,8 +86,8 @@ Section "MainSection" SEC01
   ; Install Qt6 plugins
   SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\plugins\platforms"
   File "${QTPLUGINS_DIR}\platforms\qwindows.dll"
-  SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\plugins\styles"
-  File "${QTPLUGINS_DIR}\styles\qwindowsvistastyle.dll"
+  ;SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\plugins\styles"
+  ;File "${QTPLUGINS_DIR}\styles\qwindowsvistastyle.dll"
   SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\plugins\imageformats"
   File "${QTPLUGINS_DIR}\styles\qjpeg.dll"
   ; Install program and icon
