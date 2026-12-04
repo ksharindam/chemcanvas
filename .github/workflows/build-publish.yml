@@ -24,7 +24,7 @@ jobs:
       ARCH: ${{ matrix.ARCH }}
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
       - name: Build AppImage
         run: |
@@ -32,16 +32,16 @@ jobs:
           bash -ex build-in-docker.sh
 
       - name: Upload Release Assets
-        uses: AButler/upload-release-assets@v3.0
+        uses: AButler/upload-release-assets@v4.0
         with:
-          files: "AppImage/ChemCanvas*.AppImage"
+          files: "AppImage/ChemCanvas*.AppImage*"
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
   deb:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
       - name: Build Deb
         run: |
@@ -52,7 +52,7 @@ jobs:
           mv ../*.deb chemcanvas_all.deb
 
       - name: Upload Release Assets
-        uses: AButler/upload-release-assets@v3.0
+        uses: AButler/upload-release-assets@v4.0
         with:
           files: "*.deb"
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -61,7 +61,7 @@ jobs:
     runs-on: windows-2022
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v5
         with:
@@ -85,7 +85,7 @@ jobs:
           script-file: ./Windows/ChemCanvas.nsi
 
       - name: Upload Release Assets
-        uses: AButler/upload-release-assets@v3.0
+        uses: AButler/upload-release-assets@v4.0
         with:
           files: "Windows/*.exe"
           repo-token: ${{ secrets.GITHUB_TOKEN }}
