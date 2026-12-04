@@ -28,14 +28,11 @@ jobs:
           cd Windows
           pyinstaller chemcanvas.spec
 
-      - name: Install NSIS
-        run: choco install nsis -y
-
-      - name: Create Exe Installer
-        uses: joncloud/makensis-action@v5.0
-        with:
-          script-file: ./Windows/ChemCanvas.nsi
-          arguments: "/V4"
+      - name: Create Exe installer
+        run: |
+          choco install nsis -y
+          cd Windows
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' ChemCanvas.nsi
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v7
