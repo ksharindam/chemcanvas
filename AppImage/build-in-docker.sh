@@ -51,7 +51,7 @@ DEBIAN_FRONTEND=noninteractive TZ="Asia/Kolkata" apt install -y tzdata
 apt install -y python3 python3-pip wget file
 apt install -y python3-pyqt6 pyqt6-dev-tools qt6ct qt6-wayland
 
-pip3 install pyinstaller
+pip3 install --break-system-packages pyinstaller
 
 wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${ARCH}.AppImage"
 wget -q "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${ARCH}.AppImage"
@@ -64,5 +64,6 @@ mv linuxdeploy*AppImage /usr/bin/linuxdeploy
 bash -eux /source/AppImage/appimage_gen.sh
 
 chown "$OUT_UID" ChemCanvas*.AppImage
+chown "$OUT_UID" ChemCanvas*.AppImage.zsync
 
 EOF
