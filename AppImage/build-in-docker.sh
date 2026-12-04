@@ -64,6 +64,8 @@ mv linuxdeploy*AppImage /usr/bin/linuxdeploy
 bash -eux /source/AppImage/appimage_gen.sh
 
 chown "$OUT_UID" ChemCanvas*.AppImage
-chown "$OUT_UID" ChemCanvas*.AppImage.zsync
+if [ -f *.zsync ]; then
+    chown "$OUT_UID" ChemCanvas*.AppImage.zsync
+fi
 
 EOF
