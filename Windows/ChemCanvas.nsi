@@ -89,7 +89,7 @@ Section "MainSection" SEC01
   ;SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\plugins\styles"
   ;File "${QTPLUGINS_DIR}\styles\qwindowsvistastyle.dll"
   SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\plugins\imageformats"
-  File "${QTPLUGINS_DIR}\styles\qjpeg.dll"
+  File "${QTPLUGINS_DIR}\imageformats\qjpeg.dll"
   ; Install program and icon
   SetOutPath "$INSTDIR"
   File "${BUILDDIR}\chemcanvas.exe"
