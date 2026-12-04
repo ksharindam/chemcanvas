@@ -20,15 +20,10 @@ jobs:
           flatpak-builder --force-clean --repo=repo --user --install-deps-from=flathub builddir io.github.ksharindam.chemcanvas.yaml
           flatpak build-bundle repo ChemCanvas.flatpak io.github.ksharindam.chemcanvas --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
 
-      - uses: pozetroninc/github-action-get-latest-release@master
-        id: latest-tag
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
         with:
-          repository: ${{ github.repository }}
-
-      - name: Upload Release Assets
-        uses: AButler/upload-release-assets@v3.0
-        with:
-          files: "ChemCanvas.flatpak"
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          release-tag: ${{ steps.latest-tag.outputs.release }}
+          name: Flatpak
+          path: ChemCanvas.flatpak
+          retention-days: 7
 
