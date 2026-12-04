@@ -86,7 +86,8 @@ cp ${QT_PLUGIN_SRC}/platformthemes/libqt6ct.so ${QT_PLUGIN_PATH}/platformthemes
 rm -r ${APPDIR}/../dist
 
 # Deploy dependencies (--appimage-extract-and-run option is for docker)
-linuxdeploy --appimage-extract-and-run --appdir .  --icon-file=../../data/chemcanvas.svg
+linuxdeploy --appimage-extract-and-run --appdir .  \
+    --icon-file=../../data/chemcanvas.png
 
 # compile python bytecodes
 #find usr/lib -iname '*.py' -exec python3 -m py_compile {} \;
