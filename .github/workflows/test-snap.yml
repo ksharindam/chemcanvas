@@ -1,0 +1,26 @@
+name: Test Snap
+on:
+  workflow_dispatch:
+
+# required for uploading assets
+permissions:
+  contents: write
+
+jobs:
+  Snap:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Build Snap
+        uses: snapcore/action-build@v1
+        id: build-snap
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snap
+          path: ${{ steps.build-snap.outputs.snap }}
+          retention-days: 7
+

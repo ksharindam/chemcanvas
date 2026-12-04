@@ -1,4 +1,4 @@
-name: Build Flatpak
+name: Test Flatpak
 on:
   workflow_dispatch:
 

@@ -1,0 +1,30 @@
+name: Test Deb
+on:
+  workflow_dispatch:
+
+# required for uploading assets
+permissions:
+  contents: write
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Build Deb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debhelper dh-python build-essential python3-pyqt6 pyqt6-dev-tools
+          sudo pip3 install --ignore-installed setuptools packaging
+          dpkg-buildpackage -b -uc -us
+          mv ../*.deb chemcanvas_all.deb
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChemCanvas-Debian-Package
+          path: "chemcanvas*.deb"
+          retention-days: 7
+

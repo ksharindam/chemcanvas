@@ -1,4 +1,4 @@
-name: Build Packages
+name: Build for Publish
 on:
   release:
     types: [published]
