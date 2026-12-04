@@ -11,20 +11,19 @@ check_dep()
 
 check_dep appimagetool
 check_dep linuxdeploy
-check_dep pyuic5
+check_dep pyuic6
 check_dep pyinstaller
 
 
-#ARCH=`dpkg --print-architecture`
+ARCH=`dpkg --print-architecture`
 #MULTIARCH=`gcc -dumpmachine`
 
 # enables running this script from different directory
 AppDirParent="$(readlink -f "$(dirname "$0")")"
 cd "$AppDirParent"
 
-# generate resource and ui files
-pyrcc5 -o ../chemcanvas/resources_rc.py ../data/resources.qrc
-pyuic5 -o ../chemcanvas/ui_mainwindow.py ../data/mainwindow.ui
+# generate ui files
+pyuic6 -o ../chemcanvas/ui_mainwindow.py ../data/mainwindow.ui
 # run pyinstaller
 pyinstaller ../Windows/chemcanvas.spec
 rm -r build
@@ -49,13 +48,13 @@ cp ../AppRun .
 cp -r ../dist/chemcanvas usr/lib
 # remove excess library files
 rm -r usr/lib/chemcanvas/_internal/lib*.so.*
-rm -r usr/lib/chemcanvas/_internal/PyQt5/Qt5/plugins/*
-rm -r usr/lib/chemcanvas/_internal/PyQt5/Qt5/translations
+rm -r usr/lib/chemcanvas/_internal/PyQt6/Qt6/plugins/*
+rm -r usr/lib/chemcanvas/_internal/PyQt6/Qt6/translations
 # copy some required files we deleted earlier
 cp ../dist/chemcanvas/_internal/libpython* usr/lib/chemcanvas/_internal
-# ------- copy Qt5 Plugins ---------
-QT_PLUGIN_PATH=${APPDIR}/usr/lib/chemcanvas/_internal/PyQt5/Qt5/plugins
-QT_PLUGIN_SRC=${APPDIR}/../dist/chemcanvas/_internal/PyQt5/Qt5/plugins
+# ------- copy Qt6 Plugins ---------
+QT_PLUGIN_PATH=${APPDIR}/usr/lib/chemcanvas/_internal/PyQt6/Qt6/plugins
+QT_PLUGIN_SRC=${APPDIR}/../dist/chemcanvas/_internal/PyQt6/Qt6/plugins
 # this is most necessary plugin for x11 support. without it application won't launch
 mkdir -p ${QT_PLUGIN_PATH}/platforms
 cp ${QT_PLUGIN_SRC}/platforms/libqxcb.so ${QT_PLUGIN_PATH}/platforms
@@ -75,15 +74,13 @@ cp ${QT_PLUGIN_SRC}/printsupport/libcupsprintersupport.so ${QT_PLUGIN_PATH}/prin
 
 # using Fusion theme does not require bundling any style plugin
 mkdir -p ${QT_PLUGIN_PATH}/styles
-cp ${QT_PLUGIN_SRC}/styles/libqt5ct-style.so ${QT_PLUGIN_PATH}/styles
+cp ${QT_PLUGIN_SRC}/styles/libqt6ct-style.so ${QT_PLUGIN_PATH}/styles
 mkdir -p ${QT_PLUGIN_PATH}/platformthemes
-cp ${QT_PLUGIN_SRC}/platformthemes/libqt5ct.so ${QT_PLUGIN_PATH}/platformthemes
+cp ${QT_PLUGIN_SRC}/platformthemes/libqt6ct.so ${QT_PLUGIN_PATH}/platformthemes
 
 
-# ----- End of Copy Qt5 Plugins ------
+# ----- End of Copy Qt6 Plugins ------
 
-#cp /usr/lib/${MULTIARCH}/libssl.so.1.0.2 usr/lib
-#cp /usr/lib/${MULTIARCH}/libcrypto.so.1.0.2 usr/lib
 
 # cleanup
 rm -r ${APPDIR}/../dist
@@ -105,7 +102,8 @@ cd ..
 chmod -R 0755 AppDir
 
 
-#if [ "$MULTIARCH" = "x86_64-linux-gnu" ]; then
-#    appimagetool -u "zsync|https://github.com/ksharindam/chemcanvas/releases/latest/download/ChemCanvas-x86_64.AppImage.zsync" AppDir
-appimagetool --appimage-extract-and-run AppDir
-
+if [ "$ARCH" = "amd64" ]; then
+    appimagetool -u "zsync|https://github.com/ksharindam/chemcanvas/releases/latest/download/ChemCanvas-x86_64.AppImage.zsync" AppDir
+else
+    appimagetool --appimage-extract-and-run AppDir
+done
