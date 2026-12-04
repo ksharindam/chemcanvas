@@ -8,26 +8,28 @@ permissions:
 
 jobs:
   exe:
-    runs-on: windows-2022
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
-          python-version: '3.8.7'
+          python-version: '3.11'
 
       - name: Install Dependencies
         run: |
-          pip3 install PyQt5
+          pip3 install PyQt6
           pip3 install pyinstaller
 
       - name: Build ChemCanvas
         run: |
-          pyrcc5 -o ./chemcanvas/resources_rc.py ./data/resources.qrc
-          pyuic5 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui
+          pyuic6 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui
           cd Windows
           pyinstaller chemcanvas.spec
+
+      - name: Install NSIS
+        run: choco install nsis -y
 
       - name: Create Exe Installer
         uses: joncloud/makensis-action@v5.0
@@ -39,5 +41,6 @@ jobs:
         with:
           name: ChemCanvas-exe
           path: "Windows/*.exe"
+          archive: false
           retention-days: 7
 

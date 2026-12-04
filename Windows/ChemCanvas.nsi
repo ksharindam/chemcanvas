@@ -1,6 +1,6 @@
 ; HM NIS Edit Wizard helper defines
 !define PROG_NAME "ChemCanvas"
-!define PROG_VERSION "0.14.8"
+!define PROG_VERSION "0.15.2"
 !define PROG_PUBLISHER "Arindamsoft"
 !define PROG_ICON "chemcanvas.ico"
 !define PROG_EXEC "chemcanvas.exe"
@@ -62,8 +62,8 @@ VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Arindam Chaudhuri <arind
 
 
 !define BUILDDIR      "dist\chemcanvas"
-!define QTBIN_DIR     "dist\chemcanvas\_internal\PyQt5\Qt5\bin"
-!define QTPLUGINS_DIR "dist\chemcanvas\_internal\PyQt5\Qt5\plugins"
+!define QTBIN_DIR     "dist\chemcanvas\_internal\PyQt6\Qt6\bin"
+!define QTPLUGINS_DIR "dist\chemcanvas\_internal\PyQt6\Qt6\plugins"
 
 Section "MainSection" SEC01
   ; Delete files from previous version
@@ -73,24 +73,23 @@ Section "MainSection" SEC01
   SetOutPath "$INSTDIR"
   SetOverwrite try
   ;File /r /x "bin" /x "plugins" "${BUILDDIR}\_internal"
-  File /r /x "Qt5" "${BUILDDIR}\_internal"
-  ; Install Qt5 libraries
-  SetOutPath "$INSTDIR\_internal\PyQt5\Qt5\bin"
+  File /r /x "Qt6" "${BUILDDIR}\_internal"
+  ; Install Qt6 libraries
+  SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\bin"
   File "${QTBIN_DIR}\MSVCP140.dll"
   File "${QTBIN_DIR}\MSVCP140_1.dll"
   File "${QTBIN_DIR}\VCRUNTIME140.dll"
   File "${QTBIN_DIR}\VCRUNTIME140_1.dll"
-  File "${QTBIN_DIR}\Qt5Core.dll"
-  File "${QTBIN_DIR}\Qt5Gui.dll"
-  File "${QTBIN_DIR}\Qt5Widgets.dll"
-  File "${QTBIN_DIR}\Qt5PrintSupport.dll"
-  ; Install Qt5 plugins
-  SetOutPath "$INSTDIR\_internal\PyQt5\Qt5\plugins\platforms"
+  File "${QTBIN_DIR}\Qt6Core.dll"
+  File "${QTBIN_DIR}\Qt6Gui.dll"
+  File "${QTBIN_DIR}\Qt6Widgets.dll"
+  ; Install Qt6 plugins
+  SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\plugins\platforms"
   File "${QTPLUGINS_DIR}\platforms\qwindows.dll"
-  SetOutPath "$INSTDIR\_internal\PyQt5\Qt5\plugins\styles"
+  SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\plugins\styles"
   File "${QTPLUGINS_DIR}\styles\qwindowsvistastyle.dll"
-  SetOutPath "$INSTDIR\_internal\PyQt5\Qt5\plugins\printsupport"
-  File "${QTPLUGINS_DIR}\printsupport\windowsprintersupport.dll"
+  SetOutPath "$INSTDIR\_internal\PyQt6\Qt6\plugins\imageformats"
+  File "${QTPLUGINS_DIR}\styles\qjpeg.dll"
   ; Install program and icon
   SetOutPath "$INSTDIR"
   File "${BUILDDIR}\chemcanvas.exe"
