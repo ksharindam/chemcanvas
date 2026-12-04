@@ -8,11 +8,12 @@ X-Python3-Version: >= 3.8
 Build-Depends:
  debhelper (>= 10),
  python3,
+ pyqt6-dev-tools,
 
 Package: chemcanvas
 Architecture: all
 Depends:
- python3-pyqt5,
+ python3-pyqt6,
  ${misc:Depends},
  ${python3:Depends}
 Description: 2D chemical structure drawing tool

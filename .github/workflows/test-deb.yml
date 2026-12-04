@@ -26,5 +26,6 @@ jobs:
         with:
           name: ChemCanvas-Debian-Package
           path: "chemcanvas*.deb"
+          archive: false
           retention-days: 7
 
