@@ -35,6 +35,7 @@ jobs:
         uses: joncloud/makensis-action@v5.0
         with:
           script-file: ./Windows/ChemCanvas.nsi
+          arguments: "/V4"
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v7
