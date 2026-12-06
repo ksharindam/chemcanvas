@@ -55,8 +55,8 @@ parts:
     # keep only these files
     stage:
       - meta/gui/chemcanvas.svg
-      - meta/gui/chemcanvas.desktop
+      - meta/gui/io.github.ksharindam.chemcanvas.desktop
     override-prime: |
-      sed -i -e 's\^Icon=.*\Icon=${SNAP}/meta/gui/chemcanvas.svg\g' $SNAPCRAFT_STAGE/meta/gui/chemcanvas.desktop
+      sed -i -e 's\^Icon=.*\Icon=${SNAP}/meta/gui/chemcanvas.svg\g' $SNAPCRAFT_STAGE/meta/gui/io.github.ksharindam.chemcanvas.desktop
       craftctl default
 

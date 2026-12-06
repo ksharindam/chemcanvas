@@ -40,7 +40,7 @@ cd AppDir
 APPDIR=`pwd`
 
 # copy executable and desktop file
-cp ../../data/chemcanvas.desktop usr/share/applications/io.github.ksharindam.chemcanvas.desktop
+cp ../../data/io.github.ksharindam.chemcanvas.desktop usr/share/applications
 cp ../../data/io.github.ksharindam.chemcanvas.metainfo.xml usr/share/metainfo
 cp ../AppRun .
 

@@ -26,7 +26,7 @@ class BdistWheel(bdist_wheel):
 
 
 if platform.system()=='Linux':
-    data_files = [('share/applications', ['data/chemcanvas.desktop']),
+    data_files = [('share/applications', ['data/io.github.ksharindam.chemcanvas.desktop']),
                 ('share/icons/hicolor/scalable/apps', ['data/chemcanvas.svg']),
                 ('share/mime/packages', ['data/chemcanvas-mime.xml'])]
 else:

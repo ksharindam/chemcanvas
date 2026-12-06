@@ -26,8 +26,8 @@ modules:
     build-commands:
       - pip3 install --no-build-isolation --prefix=/app .
       - install -Dm644 ./data/chemcanvas.svg /app/share/icons/hicolor/scalable/apps/io.github.ksharindam.chemcanvas.svg
-      - desktop-file-edit --set-icon=io.github.ksharindam.chemcanvas ./data/chemcanvas.desktop
-      - install -Dm644 ./data/chemcanvas.desktop /app/share/applications/io.github.ksharindam.chemcanvas.desktop
+      - desktop-file-edit --set-icon=io.github.ksharindam.chemcanvas ./data/io.github.ksharindam.chemcanvas.desktop
+      - install -Dm644 ./data/io.github.ksharindam.chemcanvas.desktop /app/share/applications/
       - install -Dm644 ./data/io.github.ksharindam.chemcanvas.metainfo.xml /app/share/metainfo/
       - install -Dm644 ./data/chemcanvas-mime.xml /app/share/mime/packages/io.github.ksharindam.chemcanvas-mime.xml
     sources:
