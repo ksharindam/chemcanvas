@@ -517,7 +517,7 @@ def latest_version_info(github_repo):
         raise RuntimeError("Unable to parse release version !")
 
     # body contains changelog and release info
-    pos = text.index("\"body\"")# parse "body": "### Changelog\r\n4.4.1 : fixed bug \r\n"
+    pos = text.index('"body"')# parse "body": "### Changelog\r\n4.4.1 : fixed bug \r\n"
     if pos >= 0:
         begin = text.index('"', pos+6) + 1
         end = text.index('"', begin)
@@ -738,7 +738,7 @@ class TextEdit(QDialog):
             text = self.textEdit.toPlainText()
             start = 0
         # [( subscript numbers next to alphabet or bracket
-        for m in re.finditer("([A-Za-z)\]])(\d+)", text):
+        for m in re.finditer(r"([A-Za-z)\]])(\d+)", text):
             cur.setPosition(start+m.end() - len(m.group(2)))
             cur.setPosition(start+m.end(), QTextCursor.MoveMode.KeepAnchor)
             fmt =  QTextCharFormat()

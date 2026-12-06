@@ -661,7 +661,7 @@ class Atom(Vertex, DrawableObject):
 
 
 # regex for finding superscript numbers and plain numbers
-formula_num_re = "\d+"
+formula_num_re = r"\d+"
 
 def format_num(match):
     sub = match.group(0)
@@ -673,7 +673,7 @@ def html_formula(formula):
 
 
 # (isotope num)(atom symbol)(count)
-atom_re = "[A-Z][a-z]?\d*"
+atom_re = r"[A-Z][a-z]?\d*"
 
 # effectively reverses formulae like CO(NH2)2 to (NH2)2OC
 def get_reverse_formula(formula):

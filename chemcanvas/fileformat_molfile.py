@@ -142,18 +142,18 @@ class Molfile(FileFormat):
     def _read_property(self, text, mol):
         # read charge info
         if text.startswith("M  CHG"):
-            m = re.match( "M\s+CHG\s+(\d+)(.*)", text)
+            m = re.match( r"M\s+CHG\s+(\d+)(.*)", text)
             if m:
-                for at,charge in re.findall( "([-+]?\d+)\s+([-+]?\d+)", m.group( 2)):
+                for at,charge in re.findall( r"([-+]?\d+)\s+([-+]?\d+)", m.group( 2)):
                     #print(at,chg)
                     atom = mol.atoms[int(at)-1]
                     atom.set_charge(int(charge))
         # read radical info
         elif text.startswith("M  RAD"):
             # M  RADnn8 aaa vvv aaa vvv ...
-            m = re.match( "M\s+RAD\s+(\d+)(.*)", text)
+            m = re.match( r"M\s+RAD\s+(\d+)(.*)", text)
             if m:
-                for at,rad in re.findall( "(\d+)\s+(\d+)", m.group( 2)):
+                for at,rad in re.findall( r"(\d+)\s+(\d+)", m.group( 2)):
                     atom = mol.atoms[int(at)-1]
                     atom.set_radical(int(rad))
 

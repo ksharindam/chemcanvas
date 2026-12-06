@@ -946,7 +946,7 @@ def preferred_font_sizes(width, height):
 
 
 # [( subscript numbers next to alphabet or bracket
-formula_num_re = "([A-Za-z)\]])(\d+)"
+formula_num_re = r"([A-Za-z)\]])(\d+)"
 
 def subscript(match):
     return match.group(1) + "<sub>" + match.group(2) + "</sub>"
