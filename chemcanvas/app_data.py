@@ -3,13 +3,12 @@
 # Copyright (C) 2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
 import os
 import csv
-try:
-    from PyQt6.QtCore import QStandardPaths
-    from PyQt6.QtGui import QIcon, QPixmap
-except:
-    from PyQt5.QtCore import QStandardPaths
-    from PyQt5.QtGui import QIcon, QPixmap
+from PyQt6.QtCore import QResource, QStandardPaths
+from PyQt6.QtGui import QIcon, QPixmap
 
+RESOURCE_FILE = os.path.join(os.path.dirname(__file__), "resources.rcc")
+if not QResource.registerResource(RESOURCE_FILE):
+    raise RuntimeError("Could not register Qt resource file: " + RESOURCE_FILE)
 
 # platform.system() can be used to detect "Linux", "Windows" or "Darwin"(MacOS) system
 

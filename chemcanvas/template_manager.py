@@ -6,20 +6,13 @@ import math
 import operator
 from functools import reduce
 import urllib.request
-try:
-    from PyQt6.QtCore import QRect, Qt, pyqtSignal
-    from PyQt6.QtGui import QPixmap, QFontMetrics, QPainter, QAction
-    from PyQt6.QtWidgets import (QToolButton, QMenu, QInputDialog, QMessageBox, QDialog,
-        QWidget, QLabel, QHBoxLayout, QVBoxLayout, QGridLayout, QComboBox, QScrollArea,
-        QDialogButtonBox, QCheckBox, QLineEdit, QTableWidget, QTableWidgetItem,
-        QHeaderView, QStyle, QStyleOption)
-except:
-    from PyQt5.QtCore import QRect, Qt, pyqtSignal
-    from PyQt5.QtGui import QPixmap, QFontMetrics, QPainter
-    from PyQt5.QtWidgets import (QToolButton, QMenu, QInputDialog, QMessageBox, QDialog,
-        QWidget, QLabel, QHBoxLayout, QVBoxLayout, QGridLayout, QComboBox, QScrollArea,
-        QDialogButtonBox, QCheckBox, QLineEdit, QTableWidget, QTableWidgetItem,
-        QHeaderView, QStyle, QStyleOption, QAction)
+
+from PyQt6.QtCore import QRect, Qt, pyqtSignal
+from PyQt6.QtGui import QPixmap, QFontMetrics, QPainter, QAction
+from PyQt6.QtWidgets import (QToolButton, QMenu, QInputDialog, QMessageBox, QDialog,
+    QWidget, QLabel, QHBoxLayout, QVBoxLayout, QGridLayout, QComboBox, QScrollArea,
+    QDialogButtonBox, QCheckBox, QLineEdit, QTableWidget, QTableWidgetItem,
+    QHeaderView, QStyle, QStyleOption)
 
 from app_data import App, Settings
 from document import Document

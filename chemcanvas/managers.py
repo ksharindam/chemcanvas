@@ -3,14 +3,10 @@
 # Copyright (C) 2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
 import os
 import csv, glob
-try:
-    from PyQt6.QtCore import QObject, QTimer, Qt, QSettings, QLockFile
-    from PyQt6.QtWidgets import (QMessageBox, QDialog, QGridLayout, QCheckBox,
-            QLabel, QSpinBox, QDialogButtonBox)
-except:
-    from PyQt5.QtCore import QObject, QTimer, Qt, QSettings, QLockFile
-    from PyQt5.QtWidgets import (QMessageBox, QDialog, QGridLayout, QCheckBox,
-            QLabel, QSpinBox, QDialogButtonBox)
+
+from PyQt6.QtCore import QObject, QTimer, Qt, QSettings, QLockFile
+from PyQt6.QtWidgets import (QMessageBox, QDialog, QGridLayout, QCheckBox,
+        QLabel, QSpinBox, QDialogButtonBox)
 
 from app_data import App, Settings
 from fileformat_ccdx import Ccdx

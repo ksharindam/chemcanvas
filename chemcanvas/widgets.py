@@ -9,30 +9,17 @@ import platform
 import urllib.request
 from shutil import which
 
-try:
-    from PyQt6.QtCore import (Qt, pyqtSignal, QPoint, QEventLoop, QTimer, QUrl,
-        QSize, QRect, QObject, QEvent)
-    from PyQt6.QtGui import (QPainter, QPixmap, QColor, QDesktopServices, QPen, QIcon,
-        QFont, QTextCharFormat, QTextCursor)
+from PyQt6.QtCore import (Qt, pyqtSignal, QPoint, QEventLoop, QTimer, QUrl,
+    QSize, QRect, QObject, QEvent)
+from PyQt6.QtGui import (QPainter, QPixmap, QColor, QDesktopServices, QPen, QIcon,
+    QFont, QTextCharFormat, QTextCursor)
 
-    from PyQt6.QtWidgets import ( QApplication, QDialog, QDialogButtonBox, QGridLayout,
-        QLineEdit, QPushButton, QToolButton, QLabel, QApplication, QSizePolicy,
-        QTextEdit, QWidget, QHBoxLayout, QLayout,
-        QScrollArea, QVBoxLayout, QStyle,
-        QWidgetAction, QRadioButton, QColorDialog, QFontComboBox
-    )
-except:
-    from PyQt5.QtCore import (Qt, pyqtSignal, QPoint, QEventLoop, QTimer, QUrl,
-        QSize, QRect, QObject, QEvent)
-    from PyQt5.QtGui import (QPainter, QPixmap, QColor, QDesktopServices, QPen, QIcon,
-        QFont, QTextCharFormat, QTextCursor)
-
-    from PyQt5.QtWidgets import ( QApplication, QDialog, QDialogButtonBox, QGridLayout,
-        QLineEdit, QPushButton, QToolButton, QLabel, QApplication, QSizePolicy,
-        QTextEdit, QWidget, QHBoxLayout, QLayout,
-        QScrollArea, QVBoxLayout, QStyle,
-        QWidgetAction, QRadioButton, QColorDialog, QFontComboBox
-    )
+from PyQt6.QtWidgets import ( QApplication, QDialog, QDialogButtonBox, QGridLayout,
+    QLineEdit, QPushButton, QToolButton, QLabel, QApplication, QSizePolicy,
+    QTextEdit, QWidget, QHBoxLayout, QLayout,
+    QScrollArea, QVBoxLayout, QStyle,
+    QWidgetAction, QRadioButton, QColorDialog, QFontComboBox
+)
 
 from __init__ import __version__
 from app_data import App, get_icon, basic_colors

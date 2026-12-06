@@ -4,28 +4,17 @@
 import os, re
 from functools import reduce
 import operator
-try:
-    from PyQt6.QtCore import QRectF, Qt, QPointF, QMarginsF, pyqtSignal, QSize, QSettings
-    from PyQt6.QtGui import (QPainter, QColor, QPen, QBrush, QPixmap, QIcon, QAction,
-        QTextDocument, QTextOption, QPdfWriter, QFont, QPainterPath, QTransform, QPageSize)
-    from PyQt6.QtWidgets import (QDialog, QToolBar, QVBoxLayout, QWidget,
-        QGridLayout, QDialogButtonBox, QLabel, QLineEdit, QTextEdit, QCheckBox, QPushButton,
-        QGraphicsView, QGraphicsScene, QGraphicsTextItem, QGraphicsRectItem,
-        QStyleOptionGraphicsItem, QGraphicsItemGroup, QFileDialog, QStatusBar,
-        QDoubleSpinBox, QHBoxLayout, QSpacerItem, QToolButton, QComboBox, QFontComboBox,
-        QGraphicsPathItem, QGraphicsPixmapItem, QSpinBox, QSizePolicy)
-    from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
-except:
-    from PyQt5.QtCore import QRectF, Qt, QPointF, QMarginsF, pyqtSignal, QSize, QSettings
-    from PyQt5.QtGui import (QPainter, QColor, QPen, QBrush, QPixmap, QIcon,
-        QTextDocument, QTextOption, QPdfWriter, QFont, QPainterPath, QTransform, QPageSize)
-    from PyQt5.QtWidgets import (QDialog, QToolBar, QVBoxLayout, QWidget, QAction,
-        QGridLayout, QDialogButtonBox, QLabel, QLineEdit, QTextEdit, QCheckBox, QPushButton,
-        QGraphicsView, QGraphicsScene, QGraphicsTextItem, QGraphicsRectItem,
-        QStyleOptionGraphicsItem, QGraphicsItemGroup, QFileDialog, QStatusBar,
-        QDoubleSpinBox, QHBoxLayout, QSpacerItem, QToolButton, QComboBox, QFontComboBox,
-        QGraphicsPathItem, QGraphicsPixmapItem, QSpinBox, QSizePolicy)
-    from PyQt5.QtPrintSupport import QPrinter, QPrintDialog
+
+from PyQt6.QtCore import QRectF, Qt, QPointF, QMarginsF, pyqtSignal, QSize, QSettings
+from PyQt6.QtGui import (QPainter, QColor, QPen, QBrush, QPixmap, QIcon, QAction,
+    QTextDocument, QTextOption, QPdfWriter, QFont, QPainterPath, QTransform, QPageSize)
+from PyQt6.QtWidgets import (QDialog, QToolBar, QVBoxLayout, QWidget,
+    QGridLayout, QDialogButtonBox, QLabel, QLineEdit, QTextEdit, QCheckBox, QPushButton,
+    QGraphicsView, QGraphicsScene, QGraphicsTextItem, QGraphicsRectItem,
+    QStyleOptionGraphicsItem, QGraphicsItemGroup, QFileDialog, QStatusBar,
+    QDoubleSpinBox, QHBoxLayout, QSpacerItem, QToolButton, QComboBox, QFontComboBox,
+    QGraphicsPathItem, QGraphicsPixmapItem, QSpinBox, QSizePolicy)
+from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
 
 
 class LabelPrintDialog(QDialog):
@@ -1016,10 +1005,7 @@ class SettingsDialog(QDialog):
         layout.addWidget(self.spacingSpin, 3,1)
         layout.addWidget(self.btnBox, 4,0,1,2)
         # connect signals
-        try:
-            self.pageSizeCombo.currentTextChanged.connect(self.onPageSizeChange)
-        except:
-            self.pageSizeCombo.currentIndexChanged[str].connect(self.onPageSizeChange)# PyQt5
+        self.pageSizeCombo.currentTextChanged.connect(self.onPageSizeChange)
         self.btnBox.accepted.connect(self.accept)
         self.btnBox.rejected.connect(self.reject)
         # init values

@@ -1,16 +1,10 @@
 # -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
-try:
-    from PyQt6.QtCore import QRectF, QPointF, Qt, pyqtSignal
-    from PyQt6.QtGui import (QColor, QPen, QBrush, QPolygonF, QPainterPath,
-            QFontMetricsF, QFont, QImage, QPainter, QTransform, QTextCharFormat)
-    from PyQt6.QtWidgets import QGraphicsScene, QGraphicsItem, QGraphicsTextItem, QMenu
-except:
-    from PyQt5.QtCore import QRectF, QPointF, Qt, pyqtSignal
-    from PyQt5.QtGui import (QColor, QPen, QBrush, QPolygonF, QPainterPath,
-            QFontMetricsF, QFont, QImage, QPainter, QTransform, QTextCharFormat)
-    from PyQt5.QtWidgets import QGraphicsScene, QGraphicsItem, QGraphicsTextItem, QMenu
+from PyQt6.QtCore import QRectF, QPointF, Qt, pyqtSignal
+from PyQt6.QtGui import (QColor, QPen, QBrush, QPolygonF, QPainterPath,
+        QFontMetricsF, QFont, QImage, QPainter, QTransform, QTextCharFormat)
+from PyQt6.QtWidgets import QGraphicsScene, QGraphicsItem, QGraphicsTextItem, QMenu
 
 from app_data import App, Settings
 from undo_manager import UndoManager

@@ -25,7 +25,8 @@ jobs:
       - name: Build ChemCanvas
         run: |
           pyuic6 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui
-          pyinstaller ./Windows/chemcanvas.spec
+          cd Windows
+          pyinstaller chemcanvas.spec
 
       - name: Create Exe installer
         run: |

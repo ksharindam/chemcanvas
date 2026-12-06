@@ -1,8 +1,4 @@
 #!/bin/bash
 
-# run pyuic6 if exists, otherwise run pyuic5
-if command -v pyuic6 &> /dev/null; then
-    pyuic6 -o ../chemcanvas/ui_mainwindow.py mainwindow.ui
-else
-    pyuic5 -o ../chemcanvas/ui_mainwindow.py mainwindow.ui
-fi
+# requires pyqt6-dev-tools
+pyuic6 -o ../chemcanvas/ui_mainwindow.py mainwindow.ui

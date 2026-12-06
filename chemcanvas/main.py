@@ -10,30 +10,18 @@ import re
 from datetime import datetime
 import traceback
 
-try:
-    from PyQt6.QtCore import (qVersion, Qt, QSettings, QEventLoop, QTimer, QThread,
-        QSize, QDir, QStandardPaths, QMarginsF, QRectF)
-    from PyQt6.QtGui import (QIcon, QPainter, QPixmap, QPalette, QPdfWriter,
-        QPageSize, QAction, QActionGroup)
+from PyQt6.QtCore import (qVersion, Qt, QSettings, QEventLoop, QTimer, QThread,
+    QSize, QDir, QStandardPaths, QMarginsF, QRectF)
+from PyQt6.QtGui import (QIcon, QPainter, QPixmap, QPalette, QPdfWriter,
+    QPageSize, QAction, QActionGroup)
 
-    from PyQt6.QtWidgets import (
-        QApplication, QMainWindow, QStyleFactory, QGridLayout, QGraphicsView, QSpacerItem, QVBoxLayout,
-        QFileDialog, QToolButton, QInputDialog, QPushButton, QWidget,
-        QSpinBox, QFontComboBox, QSizePolicy, QLabel, QMessageBox, QSlider, QDialog, QDoubleSpinBox,
-    )
-except:
-    from PyQt5.QtCore import (qVersion, Qt, QSettings, QEventLoop, QTimer, QThread,
-        QSize, QDir, QStandardPaths, QMarginsF, QRectF)
-    from PyQt5.QtGui import QIcon, QPainter, QPixmap, QPalette, QPdfWriter, QPageSize
+from PyQt6.QtWidgets import (
+    QApplication, QMainWindow, QStyleFactory, QGridLayout, QGraphicsView, QSpacerItem, QVBoxLayout,
+    QFileDialog, QToolButton, QInputDialog, QPushButton, QWidget,
+    QSpinBox, QFontComboBox, QSizePolicy, QLabel, QMessageBox, QSlider, QDialog, QDoubleSpinBox,
+)
 
-    from PyQt5.QtWidgets import (
-        QApplication, QMainWindow, QStyleFactory, QGridLayout, QGraphicsView,
-        QSpacerItem, QVBoxLayout, QAction, QActionGroup, QDoubleSpinBox,
-        QFileDialog, QToolButton, QInputDialog, QPushButton, QWidget,
-        QSpinBox, QFontComboBox, QSizePolicy, QLabel, QMessageBox, QSlider, QDialog,
-    )
-
-sys.path.append(os.path.dirname(__file__)) # for enabling python 2 like import
+sys.path.insert(0, os.path.dirname(__file__)) # for enabling python 2 like import
 
 from __init__ import __version__, COPYRIGHT_YEAR, AUTHOR_NAME, AUTHOR_EMAIL
 from ui_mainwindow import Ui_MainWindow
@@ -53,7 +41,7 @@ from settings_ui import (SettingsDialog, ImageExportSettingsDialog, PageSetupDia
     PageGridDialog)
 from reagent_label_tool import LabelPrintDialog
 from common import str_to_tuple
-import resources_rc
+
 
 DEBUG = False
 def debug(*args):

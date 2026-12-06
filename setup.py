@@ -4,17 +4,13 @@ try:
     from setuptools.command.bdist_wheel import bdist_wheel
 except:
     from wheel.bdist_wheel import bdist_wheel
-from shutil import which
 from subprocess import check_call
 import platform
 
 
 def prepare_install():
     """ preinstall codes to run"""
-    if which("pyuic6"):
-        check_call("pyuic6 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui".split())
-    else:
-        check_call("pyuic5 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui".split())
+    check_call("pyuic6 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui".split())
 
 # allows to run commands before 'setup.py install' (used by dh-python)
 class Install(install):

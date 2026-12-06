@@ -1,22 +1,13 @@
 # -*- coding: utf-8 -*-
 # This file is a part of ChemCanvas Program which is GNU GPLv3 licensed
 # Copyright (C) 2025-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
-try:
-    from PyQt6.QtCore import QSettings, Qt
-    from PyQt6.QtGui import QPixmap, QIcon
-    from PyQt6.QtWidgets import (QWidget, QDialog, QTableWidget, QDialogButtonBox,
-        QGridLayout, QVBoxLayout, QHBoxLayout, QHeaderView, QTableWidgetItem, QLabel,
-        QPushButton, QSpinBox, QDoubleSpinBox, QComboBox, QCheckBox,
-        QFormLayout, QRadioButton, QButtonGroup, QGroupBox
-    )
-except:
-    from PyQt5.QtCore import QSettings, Qt
-    from PyQt5.QtGui import QPixmap, QIcon
-    from PyQt5.QtWidgets import (QWidget, QDialog, QTableWidget, QDialogButtonBox,
-        QGridLayout, QVBoxLayout, QHBoxLayout, QHeaderView, QTableWidgetItem, QLabel,
-        QPushButton, QSpinBox, QDoubleSpinBox, QComboBox, QCheckBox,
-        QFormLayout, QRadioButton, QButtonGroup, QGroupBox
-    )
+from PyQt6.QtCore import QSettings, Qt
+from PyQt6.QtGui import QPixmap, QIcon
+from PyQt6.QtWidgets import (QWidget, QDialog, QTableWidget, QDialogButtonBox,
+    QGridLayout, QVBoxLayout, QHBoxLayout, QHeaderView, QTableWidgetItem, QLabel,
+    QPushButton, QSpinBox, QDoubleSpinBox, QComboBox, QCheckBox,
+    QFormLayout, QRadioButton, QButtonGroup, QGroupBox
+)
 
 from app_data import App, Settings, Default
 
