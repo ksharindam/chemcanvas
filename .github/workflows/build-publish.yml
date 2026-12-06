@@ -58,31 +58,29 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
   exe:
-    runs-on: windows-2022
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
-          python-version: '3.8.7'
+          python-version: '3.11'
 
       - name: Install Dependencies
         run: |
-          pip3 install PyQt5
+          pip3 install PyQt6
           pip3 install pyinstaller
 
       - name: Build ChemCanvas
         run: |
-          pyrcc5 -o ./chemcanvas/resources_rc.py ./data/resources.qrc
-          pyuic5 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui
-          cd Windows
-          pyinstaller chemcanvas.spec
+          pyuic6 -o ./chemcanvas/ui_mainwindow.py ./data/mainwindow.ui
+          pyinstaller ./Windows/chemcanvas.spec
 
-      - name: Create Exe Installer
-        uses: joncloud/makensis-action@v5.0
-        with:
-          script-file: ./Windows/ChemCanvas.nsi
+      - name: Create Exe installer
+        run: |
+          choco install nsis -y
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' ./Windows/ChemCanvas.nsi
 
       - name: Upload Release Assets
         uses: AButler/upload-release-assets@v4.0
