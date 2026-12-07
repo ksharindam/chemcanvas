@@ -377,6 +377,23 @@
     <bond atoms="192 193"/>
     <bond atoms="195 197" type="2"/>
   </molecule>
+  
+  <molecule category="Amino Acid" name="L-Selenocysteine (Sec)" template_atom="49" template_bond="50">
+    <atom id="52" pos="137.52,81.36" symbol="C"/>
+    <atom id="54" pos="152.4816,90" symbol="C"/>
+    <atom id="51" pos="167.4504,81.36" symbol="C"/>
+    <atom id="49" pos="182.412,90" symbol="O"/>
+    <atom id="56" pos="167.4504,64.08" symbol="O"/>
+    <atom id="55" pos="152.4816,107.28" symbol="N"/>
+    <atom id="53" pos="122.5543,89.9986" symbol="SeH"/>
+    <bond atoms="51 49" id="50"/>
+    <bond atoms="52 53"/>
+    <bond atoms="54 55" type="sw"/>
+    <bond atoms="52 54"/>
+    <bond atoms="54 51"/>
+    <bond atoms="51 56" type="2"/>
+  </molecule>
+  
   <molecule category="Amino Acid" name="L-Serine (Ser)" template_atom="198" template_bond="199">
     <atom id="202" pos="127.1805,82.7986" symbol="C"/>
     <atom id="200" pos="142.1446,91.44" symbol="C"/>
