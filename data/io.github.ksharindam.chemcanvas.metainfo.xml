@@ -42,14 +42,14 @@
   </branding>
 
   <releases>
-    <release version="0.14.8" date="2026-08-13">
+    <release version="0.15.2" date="2026-12-07">
       <description>
         <ul>
-          <li>Added multipage support with active page marker.</li>
-          <li>Added page setup dialog.</li>
-          <li>Added page grid and margins guide.</li>
-          <li>Added multi-tab support.</li>
-          <li>Added recent files menu.</li>
+          <li>Ported to PyQt6.</li>
+          <li>Save atom text as vector shapes in svg.</li>
+          <li>Scale upto 400%.</li>
+          <li>Added bold bond width and hashed wedge spacing settings.</li>
+          <li>Update phenanthroline and some ketose templates.</li>
         </ul>
       </description>
     </release>
