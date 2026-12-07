@@ -1,13 +1,13 @@
 <?xml version="1.0" ?>
 <ccdx version="1.0">
-  <molecule category="Amino Acid" name="Alanine (Ala)" template_atom="1" template_bond="2">
+  <molecule category="Amino Acid" name="L-Alanine (Ala)" template_atom="1" template_bond="2">
     <atom id="7" pos="46.8,43.92" symbol="C"/>
     <atom id="3" pos="61.7616,52.56" symbol="C"/>
     <atom id="5" pos="76.7304,43.92" symbol="C"/>
     <atom id="1" pos="91.692,52.56" symbol="O"/>
     <atom id="6" pos="76.7304,26.64" symbol="O"/>
     <atom id="4" pos="61.7616,69.84" symbol="N"/>
-    <bond atoms="3 4"/>
+    <bond atoms="3 4" type="sw"/>
     <bond atoms="5 6" type="2"/>
     <bond atoms="5 1" id="2"/>
     <bond atoms="3 5"/>
@@ -28,7 +28,7 @@
     <bond atoms="13 10"/>
     <bond atoms="13 15"/>
   </molecule>
-  <molecule category="Amino Acid" name="Arginine (Arg)" template_atom="16" template_bond="17">
+  <molecule category="Amino Acid" name="L-Arginine (Arg)" template_atom="16" template_bond="17">
     <atom id="26" pos="137.52,81.36" symbol="C"/>
     <atom id="21" pos="152.4816,90" symbol="C"/>
     <atom id="22" pos="167.4504,81.36" symbol="C"/>
@@ -50,10 +50,10 @@
     <bond atoms="25 20"/>
     <bond atoms="26 24"/>
     <bond atoms="18 27"/>
-    <bond atoms="21 28"/>
+    <bond atoms="21 28" type="sw"/>
     <bond atoms="22 16" id="17"/>
   </molecule>
-  <molecule category="Amino Acid" name="Asparagini (Asn)" template_atom="29" template_bond="30">
+  <molecule category="Amino Acid" name="L-Asparagine (Asn)" template_atom="29" template_bond="30">
     <atom id="37" pos="137.52,81.36" symbol="C"/>
     <atom id="33" pos="152.4816,90" symbol="C"/>
     <atom id="31" pos="167.4504,81.36" symbol="C"/>
@@ -64,7 +64,7 @@
     <atom id="36" pos="107.5927,81.3586" symbol="N"/>
     <atom id="38" pos="122.5543,107.2786" symbol="O"/>
     <bond atoms="31 32" type="2"/>
-    <bond atoms="33 34"/>
+    <bond atoms="33 34" type="sw"/>
     <bond atoms="31 29" id="30"/>
     <bond atoms="35 36"/>
     <bond atoms="37 35"/>
@@ -72,7 +72,7 @@
     <bond atoms="35 38" type="2"/>
     <bond atoms="33 31"/>
   </molecule>
-  <molecule category="Amino Acid" name="Aspartic Acid (Asp)" template_atom="39" template_bond="40">
+  <molecule category="Amino Acid" name="L-Aspartic Acid (Asp)" template_atom="39" template_bond="40">
     <atom id="41" pos="137.52,81.36" symbol="C"/>
     <atom id="45" pos="152.4816,90" symbol="C"/>
     <atom id="43" pos="167.4504,81.36" symbol="C"/>
@@ -88,10 +88,10 @@
     <bond atoms="45 43"/>
     <bond atoms="41 45"/>
     <bond atoms="42 46" type="2"/>
-    <bond atoms="45 47"/>
+    <bond atoms="45 47" type="sw"/>
     <bond atoms="42 48"/>
   </molecule>
-  <molecule category="Amino Acid" name="Cysteine (Cys)" template_atom="49" template_bond="50">
+  <molecule category="Amino Acid" name="L-Cysteine (Cys)" template_atom="49" template_bond="50">
     <atom id="52" pos="137.52,81.36" symbol="C"/>
     <atom id="54" pos="152.4816,90" symbol="C"/>
     <atom id="51" pos="167.4504,81.36" symbol="C"/>
@@ -101,12 +101,12 @@
     <atom id="53" pos="122.5543,89.9986" symbol="S"/>
     <bond atoms="51 49" id="50"/>
     <bond atoms="52 53"/>
-    <bond atoms="54 55"/>
+    <bond atoms="54 55" type="sw"/>
     <bond atoms="52 54"/>
     <bond atoms="54 51"/>
     <bond atoms="51 56" type="2"/>
   </molecule>
-  <molecule category="Amino Acid" name="Glutamic Acid (Glu)" template_atom="57" template_bond="58">
+  <molecule category="Amino Acid" name="L-Glutamic Acid (Glu)" template_atom="57" template_bond="58">
     <atom id="65" pos="137.52,81.36" symbol="C"/>
     <atom id="64" pos="152.4816,90" symbol="C"/>
     <atom id="61" pos="167.4504,81.36" symbol="C"/>
@@ -125,9 +125,9 @@
     <bond atoms="65 64"/>
     <bond atoms="65 63"/>
     <bond atoms="59 66" type="2"/>
-    <bond atoms="64 67"/>
+    <bond atoms="64 67" type="sw"/>
   </molecule>
-  <molecule category="Amino Acid" name="Glutamine (Gln)" template_atom="68" template_bond="69">
+  <molecule category="Amino Acid" name="L-Glutamine (Gln)" template_atom="68" template_bond="69">
     <atom id="72" pos="137.52,81.36" symbol="C"/>
     <atom id="70" pos="152.4816,90" symbol="C"/>
     <atom id="71" pos="167.4504,81.36" symbol="C"/>
@@ -145,7 +145,7 @@
     <bond atoms="71 76" type="2"/>
     <bond atoms="73 74"/>
     <bond atoms="74 77" type="2"/>
-    <bond atoms="70 78"/>
+    <bond atoms="70 78" type="sw"/>
     <bond atoms="71 68" id="69"/>
   </molecule>
   <molecule category="Amino Acid" name="Glycine (Gly)" template_atom="79" template_bond="80">
@@ -159,7 +159,7 @@
     <bond atoms="83 81"/>
     <bond atoms="83 84"/>
   </molecule>
-  <molecule category="Amino Acid" name="Histidine (His)" template_atom="85" template_bond="86">
+  <molecule category="Amino Acid" name="L-Histidine (His)" template_atom="85" template_bond="86">
     <atom id="93" pos="145.1805,81.3586" symbol="C"/>
     <atom id="90" pos="160.1446,90" symbol="C"/>
     <atom id="89" pos="175.1159,81.3586" symbol="C"/>
@@ -181,9 +181,9 @@
     <bond atoms="94 87"/>
     <bond atoms="92 94" type="2"/>
     <bond atoms="89 95" type="2"/>
-    <bond atoms="90 96"/>
+    <bond atoms="90 96" type="sw"/>
   </molecule>
-  <molecule category="Amino Acid" name="Homocysteine (Hcy)" template_atom="97" template_bond="98">
+  <molecule category="Amino Acid" name="L-Homocysteine (Hcy)" template_atom="97" template_bond="98">
     <atom id="105" pos="145.1805,81.3586" symbol="C"/>
     <atom id="103" pos="160.1446,90" symbol="C"/>
     <atom id="99" pos="175.1159,81.3586" symbol="C"/>
@@ -195,12 +195,12 @@
     <bond atoms="99 100" type="2"/>
     <bond atoms="101 102"/>
     <bond atoms="103 99"/>
-    <bond atoms="103 104"/>
+    <bond atoms="103 104" type="sw"/>
     <bond atoms="105 103"/>
     <bond atoms="105 101"/>
     <bond atoms="99 97" id="98"/>
   </molecule>
-  <molecule category="Amino Acid" name="Isoleucine (Ile)" template_atom="106" template_bond="107">
+  <molecule category="Amino Acid" name="L-Isoleucine (Ile)" template_atom="106" template_bond="107">
     <atom id="110" pos="145.1805,81.3586" symbol="C"/>
     <atom id="108" pos="160.1446,90" symbol="C"/>
     <atom id="109" pos="175.1159,81.3586" symbol="C"/>
@@ -213,13 +213,13 @@
     <bond atoms="108 109"/>
     <bond atoms="110 111"/>
     <bond atoms="110 108"/>
-    <bond atoms="108 112"/>
-    <bond atoms="110 113"/>
+    <bond atoms="108 112" type="sw"/>
+    <bond atoms="110 113" type="hw"/>
     <bond atoms="109 106" id="107"/>
     <bond atoms="109 114" type="2"/>
     <bond atoms="111 115"/>
   </molecule>
-  <molecule category="Amino Acid" name="Leucine (Leu)" template_atom="116" template_bond="117">
+  <molecule category="Amino Acid" name="L-Leucine (Leu)" template_atom="116" template_bond="117">
     <atom id="122" pos="145.1805,81.3586" symbol="C"/>
     <atom id="123" pos="160.1446,90" symbol="C"/>
     <atom id="120" pos="175.1159,81.3586" symbol="C"/>
@@ -232,13 +232,13 @@
     <bond atoms="118 119"/>
     <bond atoms="120 121" type="2"/>
     <bond atoms="122 123"/>
-    <bond atoms="123 124"/>
+    <bond atoms="123 124" type="sw"/>
     <bond atoms="122 118"/>
     <bond atoms="118 125"/>
     <bond atoms="123 120"/>
     <bond atoms="120 116" id="117"/>
   </molecule>
-  <molecule category="Amino Acid" name="Lysine (Lys)" template_atom="126" template_bond="127">
+  <molecule category="Amino Acid" name="L-Lysine (Lys)" template_atom="126" template_bond="127">
     <atom id="128" pos="145.1805,81.3586" symbol="C"/>
     <atom id="130" pos="160.1446,90" symbol="C"/>
     <atom id="133" pos="175.1159,81.3586" symbol="C"/>
@@ -256,10 +256,10 @@
     <bond atoms="129 131"/>
     <bond atoms="132 134"/>
     <bond atoms="130 133"/>
-    <bond atoms="130 135"/>
+    <bond atoms="130 135" type="sw"/>
     <bond atoms="133 136" type="2"/>
   </molecule>
-  <molecule category="Amino Acid" name="Methionine (Met)" template_atom="137" template_bond="138">
+  <molecule category="Amino Acid" name="L-Methionine (Met)" template_atom="137" template_bond="138">
     <atom id="139" pos="145.1805,81.3586" symbol="C"/>
     <atom id="141" pos="160.1446,90" symbol="C"/>
     <atom id="142" pos="175.1159,81.3586" symbol="C"/>
@@ -272,13 +272,13 @@
     <bond atoms="139 140"/>
     <bond atoms="139 141"/>
     <bond atoms="142 137" id="138"/>
-    <bond atoms="141 143"/>
+    <bond atoms="141 143" type="sw"/>
     <bond atoms="140 144"/>
     <bond atoms="144 145"/>
     <bond atoms="142 146" type="2"/>
     <bond atoms="141 142"/>
   </molecule>
-  <molecule category="Amino Acid" name="Norleucine (Nle)" template_atom="147" template_bond="148">
+  <molecule category="Amino Acid" name="L-Norleucine (Nle)" template_atom="147" template_bond="148">
     <atom id="154" pos="127.1805,82.7986" symbol="C"/>
     <atom id="149" pos="142.1446,91.44" symbol="C"/>
     <atom id="151" pos="157.1159,82.7986" symbol="C"/>
@@ -288,7 +288,7 @@
     <atom id="152" pos="112.2123,91.4386" symbol="C"/>
     <atom id="153" pos="97.2482,82.7972" symbol="C"/>
     <atom id="155" pos="82.2825,91.4358" symbol="C"/>
-    <bond atoms="149 150"/>
+    <bond atoms="149 150" type="sw"/>
     <bond atoms="151 147" id="148"/>
     <bond atoms="152 153"/>
     <bond atoms="154 152"/>
@@ -297,7 +297,7 @@
     <bond atoms="151 156" type="2"/>
     <bond atoms="154 149"/>
   </molecule>
-  <molecule category="Amino Acid" name="Norvaline (Nva)" template_atom="157" template_bond="158">
+  <molecule category="Amino Acid" name="L-Norvaline (Nva)" template_atom="157" template_bond="158">
     <atom id="165" pos="127.1805,82.7986" symbol="C"/>
     <atom id="159" pos="142.1446,91.44" symbol="C"/>
     <atom id="161" pos="157.1159,82.7986" symbol="C"/>
@@ -306,7 +306,7 @@
     <atom id="160" pos="142.1446,108.7229" symbol="N"/>
     <atom id="163" pos="112.2123,91.4386" symbol="C"/>
     <atom id="164" pos="97.2482,82.7972" symbol="C"/>
-    <bond atoms="159 160"/>
+    <bond atoms="159 160" type="sw"/>
     <bond atoms="161 162" type="2"/>
     <bond atoms="161 157" id="158"/>
     <bond atoms="159 161"/>
@@ -314,7 +314,7 @@
     <bond atoms="165 163"/>
     <bond atoms="165 159"/>
   </molecule>
-  <molecule category="Amino Acid" name="Ornithine (Orn)" template_atom="166" template_bond="167">
+  <molecule category="Amino Acid" name="L-Ornithine (Orn)" template_atom="166" template_bond="167">
     <atom id="170" pos="127.1805,82.7986" symbol="C"/>
     <atom id="171" pos="142.1446,91.44" symbol="C"/>
     <atom id="173" pos="157.1159,82.7986" symbol="C"/>
@@ -331,9 +331,9 @@
     <bond atoms="171 173"/>
     <bond atoms="173 174" type="2"/>
     <bond atoms="170 168"/>
-    <bond atoms="171 175"/>
+    <bond atoms="171 175" type="sw"/>
   </molecule>
-  <molecule category="Amino Acid" name="Phenylalanine (Phe)" template_atom="176" template_bond="177">
+  <molecule category="Amino Acid" name="L-Phenylalanine (Phe)" template_atom="176" template_bond="177">
     <atom id="182" pos="127.1805,82.7986" symbol="C"/>
     <atom id="180" pos="142.1446,91.44" symbol="C"/>
     <atom id="181" pos="157.1159,82.7986" symbol="C"/>
@@ -349,7 +349,7 @@
     <bond atoms="178 179" type="2"/>
     <bond atoms="180 181"/>
     <bond atoms="182 183"/>
-    <bond atoms="180 184"/>
+    <bond atoms="180 184" type="sw"/>
     <bond atoms="181 176" id="177"/>
     <bond atoms="183 185" type="2"/>
     <bond atoms="181 186" type="2"/>
@@ -359,25 +359,25 @@
     <bond atoms="185 178"/>
     <bond atoms="188 187" type="2"/>
   </molecule>
-  <molecule category="Amino Acid" name="Proline (Pro)" template_atom="189" template_bond="190">
+  <molecule category="Amino Acid" name="L-Proline (Pro)" template_atom="189" template_bond="190">
     <atom id="195" pos="157.1159,82.7986" symbol="C"/>
     <atom id="189" pos="172.08,91.44" symbol="O"/>
     <atom id="197" pos="157.1159,65.5157" symbol="O"/>
     <atom id="196" pos="142.1543,91.4386" symbol="C"/>
     <atom id="193" pos="114.813,97.254" symbol="C"/>
-    <atom id="194" pos="126.3723,84.4146" symbol="N"/>
-    <atom id="191" pos="140.3493,108.6211" symbol="C"/>
+    <atom id="194" pos="126.3723,84.4146" symbol="C"/>
+    <atom id="191" pos="140.3493,108.6211" symbol="N"/>
     <atom id="192" pos="123.4499,112.2143" symbol="C"/>
     <bond atoms="191 192"/>
     <bond atoms="193 194"/>
     <bond atoms="195 189" id="190"/>
-    <bond atoms="194 196"/>
-    <bond atoms="196 191"/>
+    <bond atoms="196 194" />
+    <bond atoms="196 191" type="sw"/>
     <bond atoms="195 196"/>
     <bond atoms="192 193"/>
     <bond atoms="195 197" type="2"/>
   </molecule>
-  <molecule category="Amino Acid" name="Serine (Ser)" template_atom="198" template_bond="199">
+  <molecule category="Amino Acid" name="L-Serine (Ser)" template_atom="198" template_bond="199">
     <atom id="202" pos="127.1805,82.7986" symbol="C"/>
     <atom id="200" pos="142.1446,91.44" symbol="C"/>
     <atom id="201" pos="157.1159,82.7986" symbol="C"/>
@@ -387,12 +387,12 @@
     <atom id="203" pos="112.2123,91.4386" symbol="O"/>
     <bond atoms="200 201"/>
     <bond atoms="202 203"/>
-    <bond atoms="200 204"/>
+    <bond atoms="200 204" type="sw"/>
     <bond atoms="201 205" type="2"/>
     <bond atoms="201 198" id="199"/>
     <bond atoms="202 200"/>
   </molecule>
-  <molecule category="Amino Acid" name="Threonine (Thr)" template_atom="206" template_bond="207">
+  <molecule category="Amino Acid" name="L-Threonine (Thr)" template_atom="206" template_bond="207">
     <atom id="212" pos="127.1805,82.7986" symbol="C"/>
     <atom id="210" pos="142.1446,91.44" symbol="C"/>
     <atom id="208" pos="157.1159,82.7986" symbol="C"/>
@@ -403,13 +403,13 @@
     <atom id="213" pos="127.1822,65.5186" symbol="C"/>
     <bond atoms="208 209" type="2"/>
     <bond atoms="208 206" id="207"/>
-    <bond atoms="210 211"/>
-    <bond atoms="212 213"/>
+    <bond atoms="210 211" type="sw"/>
+    <bond atoms="212 213" type="sw"/>
     <bond atoms="210 208"/>
     <bond atoms="212 210"/>
     <bond atoms="212 214"/>
   </molecule>
-  <molecule category="Amino Acid" name="Tryptophan (Trp)" template_atom="215" template_bond="216">
+  <molecule category="Amino Acid" name="L-Tryptophan (Trp)" template_atom="215" template_bond="216">
     <atom id="224" pos="127.1805,82.7986" symbol="C"/>
     <atom id="225" pos="142.1446,91.44" symbol="C"/>
     <atom id="227" pos="157.1159,82.7986" symbol="C"/>
@@ -433,7 +433,7 @@
     <bond atoms="223 219" type="2"/>
     <bond atoms="224 225"/>
     <bond atoms="224 223"/>
-    <bond atoms="225 226"/>
+    <bond atoms="225 226" type="sw"/>
     <bond atoms="227 215" id="216"/>
     <bond atoms="225 227"/>
     <bond atoms="228 218" type="2"/>
@@ -442,7 +442,7 @@
     <bond atoms="227 230" type="2"/>
     <bond atoms="221 229" type="2"/>
   </molecule>
-  <molecule category="Amino Acid" name="Tyrosine (Tyr)" template_atom="231" template_bond="232">
+  <molecule category="Amino Acid" name="L-Tyrosine (Tyr)" template_atom="231" template_bond="232">
     <atom id="236" pos="127.1805,82.7986" symbol="C"/>
     <atom id="234" pos="142.1446,91.44" symbol="C"/>
     <atom id="233" pos="157.1159,82.7986" symbol="C"/>
@@ -457,7 +457,7 @@
     <atom id="240" pos="97.2608,117.355" symbol="C"/>
     <atom id="243" pos="67.3364,117.3573" symbol="O"/>
     <bond atoms="233 231" id="232"/>
-    <bond atoms="234 235"/>
+    <bond atoms="234 235" type="sw"/>
     <bond atoms="236 237"/>
     <bond atoms="237 238" type="2"/>
     <bond atoms="239 240" type="2"/>
@@ -482,7 +482,7 @@
     <bond atoms="247 248"/>
     <bond atoms="249 245" id="246"/>
     <bond atoms="248 249"/>
-    <bond atoms="248 250"/>
+    <bond atoms="248 250" type="sw"/>
     <bond atoms="247 251"/>
     <bond atoms="247 252"/>
     <bond atoms="249 253" type="2"/>
