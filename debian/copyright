@@ -1,12 +1,74 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: chemcanvas
-Upstream-Contact: ksharindam@gmail.com
+Upstream-Contact: arindamsoft94@gmail.com
 Source: https://github.com/ksharindam/chemcanvas
-Comment:
- Most files in this package are licensed under the GNU General Public License.
 
 Files: *
+Copyright: 2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
+License: GPL-3+
+
+Files: chemcanvas/coords_generator.py
+       chemcanvas/fileformat_smiles.py
+       chemcanvas/geometry.py
+       chemcanvas/graph.py
+       chemcanvas/template_manager.py
+Copyright: 2003-2008 Beda Kosata <beda@zirael.org>
+           2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
+License: GPL-3+
+
+Files: Windows/FileAssociation.nsh
+Copyright: NSIS Wiki contributors, including Vytautas, intersol and chefkoch
+License: Zlib
+Comment: The file is taken from https://nsis.sourceforge.io/File_Association.
+ The wiki identifies these authors and states that its content is available
+ under the zlib/libpng license unless otherwise noted.
+
+Files: debian/*
 Copyright:
-  2022-2026, Arindam Chaudhuri <arindamsoft94@gmail.com>
-License: GPL-3.0
+  2022-2026 Arindam Chaudhuri <arindamsoft94@gmail.com>
+  2026 Erich Eickmeyer <eeickmeyer@ubuntu.com>
+License: GPL-3+
+
+Files: data/io.github.ksharindam.chemcanvas.metainfo.xml
+Copyright: 2023-2026 Arindam Chaudhuri <ksharindam@gmail.com>
+Comment: The address above is preserved from the file's copyright notice.
+ Upstream's project metadata lists arindamsoft94@gmail.com as the contact.
+License: FSFAP
+
+License: GPL-3+
+ This package is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This package is distributed in the hope that it will be useful, but
+ WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 3 can be found in /usr/share/common-licenses/GPL-3.
+
+License: FSFAP
+ Copying and distribution of this file, with or without modification,
+ are permitted in any medium without royalty provided the copyright
+ notice and this notice are preserved. This file is offered as-is,
+ without any warranty.
+
+License: Zlib
+ This software is provided 'as-is', without any express or implied warranty.
+ In no event will the authors be held liable for any damages arising from
+ the use of this software.
+ .
+ Permission is granted to anyone to use this software for any purpose,
+ including commercial applications, and to alter it and redistribute it
+ freely, subject to the following restrictions:
+ .
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software in
+     a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.
 

@@ -26,5 +26,6 @@ jobs:
         with:
           name: Flatpak
           path: ChemCanvas.flatpak
+          archive: false
           retention-days: 7
 

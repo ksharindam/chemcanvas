@@ -22,5 +22,6 @@ jobs:
         with:
           name: Snap
           path: ${{ steps.build-snap.outputs.snap }}
+          archive: false
           retention-days: 7
 

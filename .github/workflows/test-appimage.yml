@@ -35,5 +35,5 @@ jobs:
         with:
           name: ChemCanvas-AppImage
           path: "AppImage/*.AppImage"
-          retention-days: 7
           archive: false
+          retention-days: 7
