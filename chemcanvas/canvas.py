@@ -682,6 +682,10 @@ class Canvas(QGraphicsScene):
 
 
     def keyPressEvent(self, ev):
+        if getattr(ev, 'key', lambda: None)() in (16777216, getattr(Qt, 'Key_Escape', 16777216), getattr(getattr(Qt, 'Key', None), 'Key_Escape', 16777216)):
+            if _global_escape_to_select_move():
+                ev.accept()
+                return
         key = ev.key()
         if key in key_name_map:# non-printable keys
             key = key_name_map[key]
@@ -1121,4 +1125,73 @@ def text_item_to_path(item):
         block = block.next()
 
     return result
+
+
+
+# --- Global Esc Key Handler -> Cancel Drag/Floating & Return to Select/Move ---
+def _global_escape_to_select_move():
+    try:
+        from app_data import App
+        canvas = getattr(App, "canvas", None)
+        win = getattr(App, "window", None)
+        tool = getattr(App, "tool", None)
+        for obj in (tool, getattr(tool, "subtool", None), canvas, win):
+            if obj is None:
+                continue
+            floater = getattr(obj, "floater", None)
+            if floater is not None:
+                for mname in ("cancel", "clear", "clear_preview", "remove_preview", "hide"):
+                    fn = getattr(floater, mname, None)
+                    if callable(fn):
+                        try:
+                            fn()
+                        except Exception:
+                            pass
+                for a in getattr(getattr(floater, "mol", None) or getattr(floater, "molecule", None) or floater, "atoms", []):
+                    for attr in ("item", "items", "label_item"):
+                        it = getattr(a, attr, None)
+                        if it is not None and canvas is not None:
+                            try:
+                                if isinstance(it, (list, tuple)):
+                                    [canvas.removeItem(x) for x in it]
+                                else:
+                                    canvas.removeItem(it)
+                            except Exception:
+                                pass
+                for b in getattr(getattr(floater, "mol", None) or getattr(floater, "molecule", None) or floater, "bonds", []):
+                    for attr in ("item", "items"):
+                        it = getattr(b, attr, None)
+                        if it is not None and canvas is not None:
+                            try:
+                                if isinstance(it, (list, tuple)):
+                                    [canvas.removeItem(x) for x in it]
+                                else:
+                                    canvas.removeItem(it)
+                            except Exception:
+                                pass
+                try:
+                    obj.floater = None
+                except Exception:
+                    pass
+            if getattr(obj, "dragging", False):
+                obj.dragging = False
+        if win is not None:
+            for attr in ("actionSelect", "actionMove", "select_tool_btn", "move_tool_btn"):
+                act = getattr(win, attr, None)
+                if act is not None and hasattr(act, "trigger"):
+                    act.trigger()
+                    return True
+            for mname in ("set_select_tool", "activate_select_tool", "on_select_tool"):
+                fn = getattr(win, mname, None)
+                if callable(fn):
+                    fn()
+                    return True
+        if canvas is not None and hasattr(canvas, "set_tool"):
+            from tools import MoveTool
+            canvas.set_tool(MoveTool())
+            return True
+    except Exception:
+        pass
+    return False
+# --- End Global Esc Helper ---
 

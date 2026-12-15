@@ -300,7 +300,8 @@ class Graph:
         other cycles in graph are guaranteed to be combinations of them.
         Gasteiger J. (Editor), Engel T. (Editor), Chemoinformatics : A Textbook,
         John Wiley & Sons 2001, ISBN 3527306811, 174."""
-        assert self.is_connected()
+        if not self.is_connected():
+            return []
         ncycles = len( self.edges) - len( self.vertices) + 2 - len( list( self.get_connected_components()))
 
         # check if the graph is connected, don't know if we should do it...
@@ -549,7 +550,8 @@ class Graph:
 
     def contains_cycle( self):
         """this assumes that the graph is connected"""
-        assert self.is_connected()# TODO : remove
+        if not self.is_connected():
+            return []# TODO : remove
         return not self.is_tree()
 
     def sort_vertices_in_path( self, path, start_from=None):

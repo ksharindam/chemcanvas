@@ -185,6 +185,7 @@ class Atom(Vertex, DrawableObject):
         focused = bool(self._focus_item)
         selected = bool(self._selection_item)
         self.clear_drawings()
+        if self.molecule is None: return
         self.canvas = self.molecule.canvas
         # functional group
         if self.is_group:

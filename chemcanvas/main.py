@@ -338,6 +338,16 @@ class Window(QMainWindow, Ui_MainWindow):
             self.showMaximized()
         else:
             self.show()
+
+        # _esc_qshortcut_installed
+        try:
+            from PyQt6.QtGui import QShortcut, QKeySequence
+            from canvas import _global_escape_to_select_move
+            self._esc_shortcut = QShortcut(QKeySequence("Escape"), self)
+            self._esc_shortcut.activated.connect(_global_escape_to_select_move)
+        except Exception:
+            pass
+
         wait(50) # wait for window to appear, to position any popup dialogs correctly
         # first open the file passed at commandline, then try crash recovery
         if filename:

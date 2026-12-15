@@ -377,7 +377,7 @@ class MoveTool(SelectTool):
             self.redraw_on_finish = set(flatten([b.atoms for b in bonds_to_redraw]))
             # delocalizations need to redraw if related atoms are moved
             atoms = [o for o in to_move if isinstance(o,Atom)]
-            to_redraw |= set(get_delocalizations_having_atoms(atoms))
+            to_redraw |= set(get_delocalizations_having_atoms([a for a in atoms if getattr(a, 'molecule', None) is not None]))
         else:
             # when we try to move atom or bond, whole molecule is moved
             if isinstance(App.canvas.focused_obj.parent, Molecule):# atom or bond
@@ -444,7 +444,7 @@ class MoveTool(SelectTool):
             return
         if self.objs_moved:
             # marks position on atoms need to be updated
-            [o.draw() for o in self.redraw_on_finish]
+            [o.draw() for o in self.redraw_on_finish if getattr(o, 'molecule', True) is not None]
             for arrow in [o for o in self.anchor_dict if o.e_src in self.redraw_on_finish]:
                 arrow.adjust_anchored_points()
                 arrow.draw()
@@ -453,6 +453,11 @@ class MoveTool(SelectTool):
 
 
     def on_key_press(self, key, text):
+        if key in (16777216, getattr(Qt, 'Key_Escape', 16777216), getattr(getattr(Qt, 'Key', None), 'Key_Escape', 16777216)):
+            if getattr(self, 'dragging', False):
+                self.dragging = False
+            _activate_select_move_tool()
+            return
         if key=="Delete":
             self.delete_selected()
         elif key=="Escape":
@@ -1385,14 +1390,20 @@ class TemplateTool(Tool):
         self.show_status(self.tips["on_init"])
 
     def clear(self):
-        if hasattr(self, "floater"):
+        if getattr(self, "floater", None) is not None:
             self.floater.clear()
 
     def on_mouse_move(self, x, y):
+        # FLOATER_NONE_GUARD
+        if getattr(self, 'floater', None) is None:
+            return
         self.floater.update_preview(x, y)
 
     def on_mouse_release(self, x, y):
         if not App.canvas.dragging:
+            # FLOATER_RELEASE_GUARD
+            if getattr(self, 'floater', None) is None:
+                return
             if self.floater.commit_at(x, y):
                 return
             self.on_mouse_click(x,y)
@@ -2918,3 +2929,178 @@ class ToolSettings:
 
 # global tool settings container
 toolsettings = ToolSettings()
+
+
+# --- Peptide / Ester Condensation Helper for MoveTool ---
+def _try_condense_overlapping_groups(moved_objs, all_mols):
+    import math
+    from app_data import Settings
+    try:
+        from bond import Bond
+    except Exception:
+        Bond = None
+
+    moved_atoms = []
+    for obj in moved_objs:
+        if hasattr(obj, "atoms"):
+            moved_atoms.extend(obj.atoms)
+        elif hasattr(obj, "symbol") and hasattr(obj, "molecule"):
+            moved_atoms.append(obj)
+    moved_set = set(moved_atoms)
+    if not moved_set:
+        return False
+
+    static_atoms = []
+    for m in all_mols:
+        for a in getattr(m, "atoms", []):
+            if a not in moved_set:
+                static_atoms.append(a)
+    if not static_atoms:
+        return False
+
+    def _is_carbonyl_c(atom):
+        if getattr(atom, "symbol", "") != "C":
+            return False
+        for b in getattr(atom, "bonds", []):
+            other = b.atom2 if b.atom1 is atom else b.atom1
+            if getattr(other, "symbol", "") == "O" and getattr(b, "order", 1) == 2:
+                return True
+        return False
+
+    def _carboxyl_carbonyl(oh_atom):
+        if getattr(oh_atom, "symbol", "") != "O":
+            return None
+        heavy_nbrs = [
+            (b.atom2 if b.atom1 is oh_atom else b.atom1, b)
+            for b in getattr(oh_atom, "bonds", [])
+            if getattr((b.atom2 if b.atom1 is oh_atom else b.atom1), "symbol", "") != "H"
+        ]
+        if len(heavy_nbrs) != 1:
+            return None
+        c_atom, c_bond = heavy_nbrs[0]
+        if getattr(c_bond, "order", 1) == 1 and _is_carbonyl_c(c_atom):
+            return c_atom
+        return None
+
+    def _is_terminal_amine_or_alcohol(atom):
+        sym = getattr(atom, "symbol", "")
+        if sym not in ("N", "O"):
+            return False
+        heavy_nbrs = [
+            (b.atom2 if b.atom1 is atom else b.atom1, b)
+            for b in getattr(atom, "bonds", [])
+            if getattr((b.atom2 if b.atom1 is atom else b.atom1), "symbol", "") != "H"
+        ]
+        if sym == "N" and len(heavy_nbrs) in (1, 2):
+            return all(getattr(b, "order", 1) == 1 for _, b in heavy_nbrs)
+        if sym == "O" and len(heavy_nbrs) == 1:
+            return getattr(heavy_nbrs[0][1], "order", 1) == 1
+        return False
+
+    thresh = getattr(Settings, "bond_length", 30) * 0.65
+    best_pair = None
+    best_dist = thresh
+    for ma in moved_atoms:
+        for sa in static_atoms:
+            d = math.hypot(ma.x - sa.x, ma.y - sa.y)
+            if d < best_dist:
+                c1 = _carboxyl_carbonyl(ma)
+                c2 = _carboxyl_carbonyl(sa)
+                if c1 is not None and _is_terminal_amine_or_alcohol(sa):
+                    best_dist = d
+                    best_pair = (ma, c1, sa)
+                elif c2 is not None and _is_terminal_amine_or_alcohol(ma):
+                    best_dist = d
+                    best_pair = (sa, c2, ma)
+
+    if best_pair is None:
+        return False
+
+    oh_atom, c_atom, nuc_atom = best_pair
+    mol_c = c_atom.molecule
+    mol_nuc = nuc_atom.molecule
+    if mol_c is None or mol_nuc is None:
+        return False
+
+    # Position nucleophile (N or O) at the departing -OH coordinates for clean geometry
+    dx = oh_atom.x - nuc_atom.x
+    dy = oh_atom.y - nuc_atom.y
+    for a in getattr(mol_nuc, "atoms", []):
+        a.x += dx
+        a.y += dy
+
+    # Remove departing -OH oxygen and any explicit hydrogens attached to it
+    for b in list(getattr(oh_atom, "bonds", [])):
+        nbr = b.atom2 if b.atom1 is oh_atom else b.atom1
+        if getattr(nbr, "symbol", "") == "H":
+            if hasattr(mol_c, "del_atom"):
+                mol_c.del_atom(nbr)
+    if hasattr(mol_c, "del_atom"):
+        mol_c.del_atom(oh_atom)
+    elif oh_atom in mol_c.atoms:
+        mol_c.atoms.remove(oh_atom)
+    oh_atom.molecule = None
+    try:
+        from app_data import App
+        if getattr(App, 'canvas', None) and hasattr(App.canvas, 'deselect_all'):
+            App.canvas.deselect_all()
+    except Exception:
+        pass
+
+    # Merge molecules into mol_c if separate
+    if mol_nuc is not mol_c:
+        for a in list(getattr(mol_nuc, "atoms", [])):
+            a.molecule = mol_c
+            if a not in mol_c.atoms:
+                mol_c.atoms.append(a)
+        for b in list(getattr(mol_nuc, "bonds", [])):
+            b.molecule = mol_c
+            if b not in mol_c.bonds:
+                mol_c.bonds.append(b)
+        canvas = getattr(mol_c, "canvas", None)
+        if canvas is not None and mol_nuc in getattr(canvas, "objects", []):
+            canvas.objects.remove(mol_nuc)
+
+    # Create C-N peptide/amide bond or C-O ester bond
+    if hasattr(mol_c, "add_bond"):
+        mol_c.add_bond(c_atom, nuc_atom, order=1)
+    elif Bond is not None:
+        new_b = Bond(c_atom, nuc_atom)
+        new_b.molecule = mol_c
+        mol_c.bonds.append(new_b)
+        c_atom.bonds.append(new_b)
+        nuc_atom.bonds.append(new_b)
+
+    try:
+        from tool_helpers import draw_recursively
+        draw_recursively(mol_c)
+    except Exception:
+        pass
+    return True
+# --- End Condensation Helper ---
+
+
+
+# --- Esc Key Cancel Drag / Floating Mode -> Select/Move ---
+def _activate_select_move_tool():
+    try:
+        from app_data import App
+        win = getattr(App, "window", None)
+        canvas = getattr(App, "canvas", None)
+        tool = getattr(App, "tool", None)
+        if canvas is not None:
+            canvas.dragging = False
+            canvas.mouse_pressed = False
+        if tool is not None:
+            tool.clear()
+            subtool = getattr(tool, "subtool", None)
+            if subtool is not None:
+                subtool.clear()
+                if getattr(subtool, "floater", None) is not None:
+                    subtool.floater = None
+        if win is not None and hasattr(win, "selectToolByName"):
+            win.selectToolByName("MoveTool")
+    except Exception:
+        pass
+# --- End Esc Key Helper ---
+

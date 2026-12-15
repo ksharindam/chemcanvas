@@ -389,12 +389,11 @@ class FloatingTemplateController:
             t_leave = t.atoms[plan["t_leave_idx"]]
             t_anchor = t.atoms[plan["t_anchor_idx"]]
 
-            for b in list(t_leave.bonds):
-                b.disconnect_atoms()
-                t.remove_bond(b)
-            t.remove_atom(t_leave)
-
             if plan["keep_canvas_leave"]:
+                for b in list(t_leave.bonds):
+                    b.disconnect_atoms()
+                    t.remove_bond(b)
+                t.remove_atom(t_leave)
                 target_mol.eat_molecule(t)
                 new_b = target_mol.new_bond()
                 new_b.connect_atoms(c_leave, t_anchor)
@@ -447,3 +446,217 @@ class FloatingTemplateController:
         t.template_bond = None
         canvas.save_state_to_undo_stack("Add template")
         return True
+
+
+
+# --- Peptide / Ester Condensation Helper v2 for FloatingTemplate ---
+def _ft_is_carbonyl_c(atom):
+    if getattr(atom, "symbol", "") != "C":
+        return False
+    for b in getattr(atom, "bonds", []):
+        other = b.atom2 if b.atom1 is atom else b.atom1
+        if getattr(other, "symbol", "") == "O" and getattr(b, "order", 1) == 2:
+            return True
+    return False
+
+def _ft_carboxyl_carbonyl(oh_atom):
+    if getattr(oh_atom, "symbol", "") != "O":
+        return None
+    heavy = []
+    for b in getattr(oh_atom, "bonds", []):
+        other = b.atom2 if b.atom1 is oh_atom else b.atom1
+        if getattr(other, "symbol", "") != "H":
+            heavy.append((other, b))
+    if len(heavy) != 1:
+        return None
+    c_atom, c_bond = heavy[0]
+    if getattr(c_bond, "order", 1) == 1 and _ft_is_carbonyl_c(c_atom):
+        return c_atom
+    return None
+
+def _ft_is_amine_or_alcohol(atom):
+    sym = getattr(atom, "symbol", "")
+    if sym not in ("N", "O"):
+        return False
+    heavy = []
+    for b in getattr(atom, "bonds", []):
+        other = b.atom2 if b.atom1 is atom else b.atom1
+        if getattr(other, "symbol", "") != "H":
+            heavy.append((other, b))
+    if sym == "N" and len(heavy) in (1, 2):
+        return all(getattr(b, "order", 1) == 1 for _, b in heavy)
+    if sym == "O" and len(heavy) == 1:
+        return getattr(heavy[0][1], "order", 1) == 1
+    return False
+
+def _ft_clear_items(obj, canvas):
+    if canvas is None:
+        return
+    for attr in ("item", "items", "graphics_items", "label_item", "h_item", "charge_item"):
+        val = getattr(obj, attr, None)
+        if val is None:
+            continue
+        if isinstance(val, (list, tuple, set)):
+            for it in list(val):
+                try:
+                    canvas.removeItem(it)
+                except Exception:
+                    pass
+            try:
+                val.clear()
+            except Exception:
+                pass
+        else:
+            try:
+                canvas.removeItem(val)
+            except Exception:
+                pass
+            try:
+                setattr(obj, attr, None)
+            except Exception:
+                pass
+
+def _ft_extract_floater_mol(floater):
+    # Search common attribute names and __dict__ for the Molecule being floated
+    for attr in ("mol", "molecule", "template_mol", "template", "obj", "data"):
+        val = getattr(floater, attr, None)
+        if val is not None and hasattr(val, "atoms"):
+            return val
+    for val in getattr(floater, "__dict__", {}).values():
+        if hasattr(val, "atoms") and hasattr(val, "bonds"):
+            return val
+        if isinstance(val, (list, tuple)):
+            for item in val:
+                if hasattr(item, "atoms") and hasattr(item, "bonds"):
+                    return item
+    return None
+
+def _ft_try_peptide_condense(floater):
+    import math
+    from app_data import App, Settings
+    from tool_helpers import draw_recursively
+    try:
+        from bond import Bond
+    except Exception:
+        Bond = None
+
+    canvas = getattr(App, "canvas", None)
+    if canvas is None:
+        return False
+
+    f_mol = _ft_extract_floater_mol(floater)
+    f_atoms = list(getattr(f_mol, "atoms", [])) if f_mol is not None else list(getattr(floater, "atoms", []))
+    f_bonds = list(getattr(f_mol, "bonds", [])) if f_mol is not None else list(getattr(floater, "bonds", []))
+    if not f_atoms:
+        return False
+    f_set = set(f_atoms)
+
+    c_atoms = []
+    for obj in getattr(canvas, "objects", []):
+        if obj is f_mol:
+            continue
+        for a in getattr(obj, "atoms", []):
+            if a not in f_set:
+                c_atoms.append(a)
+    if not c_atoms:
+        return False
+
+    thresh = getattr(Settings, "bond_length", 30) * 0.75
+    best = None
+    best_d = thresh
+    for fa in f_atoms:
+        for ca in c_atoms:
+            d = math.hypot(fa.x - ca.x, fa.y - ca.y)
+            if d < best_d:
+                c_from_ca = _ft_carboxyl_carbonyl(ca)
+                c_from_fa = _ft_carboxyl_carbonyl(fa)
+                if c_from_ca is not None and _ft_is_amine_or_alcohol(fa):
+                    best_d = d
+                    best = (ca, c_from_ca, fa, False)
+                elif c_from_fa is not None and _ft_is_amine_or_alcohol(ca):
+                    best_d = d
+                    best = (fa, c_from_fa, ca, True)
+
+    if best is None:
+        return False
+
+    oh_atom, c_atom, nuc_atom, oh_in_floater = best
+    target_mol = c_atom.molecule if not oh_in_floater else nuc_atom.molecule
+    if target_mol is None:
+        return False
+
+    dx = oh_atom.x - nuc_atom.x
+    dy = oh_atom.y - nuc_atom.y
+    for fa in f_atoms:
+        fa.x += dx
+        fa.y += dy
+
+    for cancel_name in ("clear", "clear_preview", "remove_preview", "_clear_preview", "hide"):
+        fn = getattr(floater, cancel_name, None)
+        if callable(fn):
+            try:
+                fn()
+            except Exception:
+                pass
+    for fa in f_atoms:
+        _ft_clear_items(fa, canvas)
+    for fb in f_bonds:
+        _ft_clear_items(fb, canvas)
+
+    oh_mol = oh_atom.molecule
+    for b in list(getattr(oh_atom, "bonds", [])):
+        nbr = b.atom2 if b.atom1 is oh_atom else b.atom1
+        _ft_clear_items(b, canvas)
+        if b in getattr(c_atom, "bonds", []):
+            c_atom.bonds.remove(b)
+        if oh_mol is not None and b in getattr(oh_mol, "bonds", []):
+            oh_mol.bonds.remove(b)
+        if b in f_bonds:
+            f_bonds.remove(b)
+        if getattr(nbr, "symbol", "") == "H":
+            _ft_clear_items(nbr, canvas)
+            if oh_mol is not None and nbr in getattr(oh_mol, "atoms", []):
+                oh_mol.atoms.remove(nbr)
+            if nbr in f_atoms:
+                f_atoms.remove(nbr)
+            nbr.molecule = None
+
+    _ft_clear_items(oh_atom, canvas)
+    if oh_mol is not None and oh_atom in getattr(oh_mol, "atoms", []):
+        oh_mol.atoms.remove(oh_atom)
+    if oh_atom in f_atoms:
+        f_atoms.remove(oh_atom)
+    oh_atom.molecule = None
+
+    for fa in f_atoms:
+        fa.molecule = target_mol
+        if fa not in target_mol.atoms:
+            target_mol.atoms.append(fa)
+    for fb in f_bonds:
+        fb.molecule = target_mol
+        if fb not in target_mol.bonds:
+            target_mol.bonds.append(fb)
+
+    if hasattr(target_mol, "add_bond"):
+        target_mol.add_bond(c_atom, nuc_atom, order=1)
+    elif Bond is not None:
+        nb = Bond(c_atom, nuc_atom)
+        nb.molecule = target_mol
+        target_mol.bonds.append(nb)
+        c_atom.bonds.append(nb)
+        nuc_atom.bonds.append(nb)
+
+    if hasattr(target_mol, "_cache"):
+        target_mol._cache.clear()
+    if hasattr(canvas, "deselect_all"):
+        canvas.deselect_all()
+    draw_recursively(target_mol)
+    if hasattr(canvas, "save_state_to_undo_stack"):
+        try:
+            canvas.save_state_to_undo_stack()
+        except Exception:
+            pass
+    return True
+# --- End FloatingTemplate Condensation Helper v2 ---
+
+
