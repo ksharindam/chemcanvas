@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ChemSketch-style explicit hydrogen addition and removal for ChemCanvas
+# standard 2D chemistry explicit hydrogen addition and removal for ChemCanvas
 from math import sin, cos, atan2, radians, pi as PI
 import geometry as geo
 from app_data import Settings, auto_hydrogen_elements
@@ -37,7 +37,7 @@ def _get_h_angles(atom, h_count):
         if h_count == 2:
             return [out_angle - radians(60), out_angle + radians(60)]
         if h_count >= 3:
-            # ChemSketch cross/T layout for -CH3 / -NH3+
+            # standard chemical drawing conventions cross/T layout for -CH3 / -NH3+
             return [out_angle - PI / 2, out_angle, out_angle + PI / 2][:h_count]
 
     if len(in_angles) == 2:

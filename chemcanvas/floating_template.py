@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ChemSketch-style floating ghost preview, drag-and-drop, keyboard rotate/flip, and smart condensation
+# standard 2D chemistry floating ghost preview, drag-and-drop, keyboard rotate/flip, and smart condensation
 from math import atan2, cos, sin, radians
 from PyQt6.QtCore import Qt, QMimeData, QPoint, QRectF, QObject, QEvent
 from PyQt6.QtGui import QDrag, QPainterPath

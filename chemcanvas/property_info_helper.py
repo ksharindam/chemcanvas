@@ -25,7 +25,7 @@ PROPERTY_INFO_DB = {
     "molar volume": {
         "title": "Molar Volume (MV)",
         "definition": "The volume occupied by one mole of the compound in the liquid state at room temperature (in cm³/mol), estimated via additive atomic and ring increments.",
-        "reference": "ACD/Labs Additive Atomic & Structural Increment Method (Fedors / Quayle additive group contribution rules)."
+        "reference": "literature group-contribution Additive Atomic & Structural Increment Method (Fedors / Quayle additive group contribution rules)."
     },
     "parachor": {
         "title": "Parachor (P)",

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ChemSketch-grade 2D Structure Cleanup for ChemCanvas with Stereochemistry Preservation
+# standard chemical drawing conventions-grade 2D Structure Cleanup for ChemCanvas with Stereochemistry Preservation
 # Features:
 #   1. Captures initial 2D signed parity (cw/ccw) at all stereocenters (wedge/hash bonds) and
 #      E/Z double-bond cis/trans geometry before 2D layout recalculation.

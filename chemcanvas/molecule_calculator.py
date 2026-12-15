@@ -1,7 +1,7 @@
 from property_info_helper import get_property_info_text
 # -*- coding: utf-8 -*-
-# ChemSketch-calibrated Tools -> Calculate submenu for ChemCanvas
-# Calibrated against ACD/ChemSketch standard atomic weights & additive bond/group increments
+# standard chemical drawing conventions-calibrated Tools -> Calculate submenu for ChemCanvas
+# Calibrated against standard chemical drawing conventions standard atomic weights & additive bond/group increments
 from math import sqrt
 from collections import defaultdict
 
@@ -44,8 +44,8 @@ try:
 except Exception:
     HAS_RDKIT = False
 
-# Periodic table data calibrated to ACD/ChemSketch standard atomic weights & additive increments:
-# symbol -> (atomic_num, chemsketch_atomic_weight, monoisotopic_mass, nominal_mass, valence, atomic_mv, atomic_mr, atomic_parachor)
+# Periodic table data calibrated to standard chemical drawing conventions standard atomic weights & additive increments:
+# symbol -> (atomic_num, standard chemical drawing conventions_atomic_weight, monoisotopic_mass, nominal_mass, valence, atomic_mv, atomic_mr, atomic_parachor)
 PTABLE = {
     'H':  (1,   1.00794,  1.007825032,   1,  1,  3.15,  1.028,  15.5),
     'D':  (1,   2.01410,  2.014101778,   2,  1,  3.15,  1.028,  15.5),
@@ -350,7 +350,7 @@ def compute_molecule_properties(mol):
             mr += a_mr * cnt
             parachor += a_para * cnt
 
-    # ACD/ChemSketch-calibrated structural increments for MV, MR, and Parachor:
+    # standard chemical drawing conventions-calibrated structural increments for MV, MR, and Parachor:
     # Accounts for carbonyl/heteroatom H-bonding contraction in MV & Parachor and Vogel bond refractivities
     n_carbonyl = 0
     for b in mol.bonds:
@@ -370,7 +370,7 @@ def compute_molecule_properties(mol):
     polarizability = 0.39643 * mr
 
     # Dielectric constant: Onsager/Clausius-Mossotti estimate for apolar/weakly polar organics;
-    # Not available for zwitterions / strong H-bond ampholytes (like amino acids) matching ChemSketch
+    # Not available for zwitterions / strong H-bond ampholytes (like amino acids) matching standard chemical drawing conventions
     has_amine = counts.get('N', 0) > 0
     has_acid_or_oh = counts.get('O', 0) >= 2
     if has_amine and has_acid_or_oh:
@@ -411,7 +411,7 @@ def compute_molecule_properties(mol):
         hba = rdMolDescriptors.CalcNumHBA(rm)
         rot_b = rdMolDescriptors.CalcNumRotatableBonds(rm)
         mr_rd = Crippen.MolMR(rm)
-        # Blend Crippen MR with ChemSketch Vogel additive correction when carbonyl/heteroatoms exist
+        # Blend Crippen MR with standard chemical drawing conventions Vogel additive correction when carbonyl/heteroatoms exist
         mr = mr_rd - 0.98 * n_carbonyl if n_carbonyl else mr_rd
         ratio = min(0.85, max(0.05, mr / mv))
         n_refrac = sqrt((1.0 + 2.0 * ratio) / (1.0 - ratio))
