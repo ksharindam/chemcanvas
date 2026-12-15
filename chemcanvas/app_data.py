@@ -60,6 +60,8 @@ class Settings:
     new_page_size = (826,1169)
     new_page_margins = (0,0,0,0)
     show_page_grid = False
+    show_rulers = False
+    ruler_unit = "mm"  # "mm" or "in"
     page_grid_spacing = 20
     page_grid_major_every = 5
     autosave = True

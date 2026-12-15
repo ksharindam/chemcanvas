@@ -216,6 +216,123 @@ class SelectTool(Tool):
 
 
 
+
+def _to_subscript(num):
+    sub_map = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+    return str(num).translate(sub_map)
+
+def _parse_formula_counts(text):
+    import re
+    counts = {}
+    for el, cnt in re.findall(r"([A-Z][a-z]?)(\d*)", text):
+        counts[el] = counts.get(el, 0) + (int(cnt) if cnt else 1)
+    return counts
+
+def get_selection_formula_info(selected_objs):
+    """ Calculate fragment count, Hill formula, and formula weight for selected objects """
+    from app_data import periodic_table
+    selected_set = set(selected_objs)
+    atoms = set()
+    for obj in selected_set:
+        if isinstance(obj, Atom):
+            atoms.add(obj)
+        elif isinstance(obj, Bond):
+            atoms.add(obj.atom1)
+            atoms.add(obj.atom2)
+        elif isinstance(obj, Molecule):
+            atoms.update(obj.atoms)
+
+    if not atoms:
+        return None
+
+    # Count connected fragments among selected atoms
+    visited = set()
+    fragments = 0
+    for a in atoms:
+        if a not in visited:
+            fragments += 1
+            stack = [a]
+            visited.add(a)
+            while stack:
+                curr = stack.pop()
+                for nb in curr.neighbors:
+                    if nb in atoms and nb not in visited:
+                        visited.add(nb)
+                        stack.append(nb)
+
+    elem_counts = {}
+    total_mass = 0.0
+    total_charge = 0
+
+    def add_element(sym, count=1, isotope=None):
+        nonlocal total_mass
+        if count <= 0:
+            return
+        elem_counts[sym] = elem_counts.get(sym, 0) + count
+        if isotope:
+            total_mass += float(isotope) * count
+        elif sym in periodic_table:
+            total_mass += periodic_table[sym]["weight"] * count
+
+    for atom in atoms:
+        total_charge += getattr(atom, "charge", 0) or 0
+        # Open valences from bonds to unselected atoms (for partial structure selection)
+        cut_valency = 0
+        for b in atom.bonds:
+            other = b.atom_connected_to(atom)
+            if other not in atoms:
+                cut_valency += int(round(b.order)) if hasattr(b, "order") else 1
+
+        if not atom.is_group and atom.symbol in periodic_table:
+            add_element(atom.symbol, 1, getattr(atom, "isotope", None))
+            h_count = (getattr(atom, "hydrogens", 0) or 0) + cut_valency
+            add_element("H", h_count)
+        else:
+            # Expand functional group abbreviation (e.g. CH3, Ph, Et, COOH, Ts)
+            expanded = False
+            if atom.symbol in group_smiles_dict:
+                try:
+                    mol = Smiles().get_molecule(group_smiles_dict[atom.symbol])
+                    if mol and mol.atoms:
+                        for ga in mol.atoms:
+                            add_element(ga.symbol, 1)
+                            add_element("H", getattr(ga, "hydrogens", 0) or 0)
+                        net_cut_h = cut_valency - 1
+                        if net_cut_h != 0:
+                            add_element("H", net_cut_h)
+                        expanded = True
+                except Exception:
+                    expanded = False
+            if not expanded:
+                for sym, cnt in _parse_formula_counts(atom.symbol).items():
+                    add_element(sym, cnt)
+                add_element("H", (getattr(atom, "hydrogens", 0) or 0) + cut_valency)
+
+    if not elem_counts:
+        return None
+
+    # Format according to Hill System (C first, H second if C present, then alphabetical)
+    parts = []
+    if "C" in elem_counts:
+        c_cnt = elem_counts.pop("C")
+        parts.append("C" + (_to_subscript(c_cnt) if c_cnt > 1 else ""))
+        if "H" in elem_counts:
+            h_cnt = elem_counts.pop("H")
+            parts.append("H" + (_to_subscript(h_cnt) if h_cnt > 1 else ""))
+
+    for sym in sorted(elem_counts.keys()):
+        cnt = elem_counts[sym]
+        parts.append(sym + (_to_subscript(cnt) if cnt > 1 else ""))
+
+    formula_str = "".join(parts)
+    if total_charge > 0:
+        formula_str += "⁺" if total_charge == 1 else f"({total_charge}⁺)"
+    elif total_charge < 0:
+        formula_str += "⁻" if total_charge == -1 else f"({abs(total_charge)}⁻)"
+
+    return f"Selected fragments : {fragments}   {formula_str}   FW: {total_mass:.5f}"
+
+
 class MoveTool(SelectTool):
     """ Selection or Move tool. Used to select or move molecules, atoms, bonds etc """
     tips = {
@@ -319,7 +436,9 @@ class MoveTool(SelectTool):
         if self.drag_to_select or not App.canvas.dragging:
             SelectTool.on_mouse_release(self, x, y)
             if App.canvas.selected_objs:
-                self.show_status(self.tips["on_select"])
+                info = get_selection_formula_info(App.canvas.selected_objs)
+                msg = f"{self.tips['on_select']}   |   {info}" if info else self.tips["on_select"]
+                self.show_status(msg)
             else:
                 self.clear_status()
             return
@@ -336,9 +455,16 @@ class MoveTool(SelectTool):
     def on_key_press(self, key, text):
         if key=="Delete":
             self.delete_selected()
+        elif key=="Escape":
+            App.canvas.deselectAll()
+            self.clear_status()
         if "Ctrl" in App.canvas.modifier_keys:
             if key=="A":
                 App.canvas.selectAll()
+                if App.canvas.selected_objs:
+                    info = get_selection_formula_info(App.canvas.selected_objs)
+                    msg = f"{self.tips['on_select']}   |   {info}" if info else self.tips["on_select"]
+                    self.show_status(msg)
             elif key=="D":
                 self.duplicate_selected()
 
@@ -1250,14 +1376,25 @@ def refresh_attached_double_bonds(obj):
 
 class TemplateTool(Tool):
     tips = {
-        "on_init": "Click over Empty-Area/Atom/Bond to place template",
+        "on_init": "Move cursor to float template (R/L rotate, H/V flip); click or drop to place/condense",
     }
     def __init__(self):
         Tool.__init__(self)
+        from floating_template import FloatingTemplateController
+        self.floater = FloatingTemplateController()
         self.show_status(self.tips["on_init"])
+
+    def clear(self):
+        if hasattr(self, "floater"):
+            self.floater.clear()
+
+    def on_mouse_move(self, x, y):
+        self.floater.update_preview(x, y)
 
     def on_mouse_release(self, x, y):
         if not App.canvas.dragging:
+            if self.floater.commit_at(x, y):
+                return
             self.on_mouse_click(x,y)
 
     def on_mouse_click(self, x,y):
