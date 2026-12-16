@@ -472,19 +472,25 @@ class Window(QMainWindow, Ui_MainWindow):
 
 
     def useTemplate(self, title):
-        """ place template on canvas and add to recent templates """
+        """ Select searched template as floating candidate without auto-placing on canvas """
         self.searchBox.clear()
         btn = self.addToRecentTemplates(title)
-        btn.defaultAction().trigger()# select the button
-        if not self.templateSearchWidget.autoPlacementBtn.isChecked():
-            return
-        mol = App.template_manager.templates[title]
-        x1,y1,x2,y2 = mol.bounding_box()
-        x,y = App.canvas.find_place_for_obj_size(x2-x1, y2-y1)
-        mol = App.template_manager.get_transformed_template(mol, (x,y))
-        App.canvas.addObject(mol)
-        draw_recursively(mol)
-        App.canvas.save_state_to_undo_stack("add template : %s"% mol.name)
+        btn.defaultAction().trigger()
+        if hasattr(self, "selectToolByName"):
+            self.selectToolByName("StructureTool")
+        from tools import toolsettings
+        toolsettings["mode"] = "template"
+        toolsettings["structure"] = title
+        if getattr(App, "tool", None) and hasattr(App.tool, "init_subtool"):
+            App.tool.init_subtool("template")
+        floater = get_active_floater()
+        if floater and getattr(App, "canvas", None):
+            try:
+                from PyQt6.QtGui import QCursor
+                pt = App.canvas.mapToScene(App.canvas.mapFromGlobal(QCursor.pos()))
+                floater.update_preview(pt.x(), pt.y())
+            except Exception:
+                pass
 
     def addToRecentTemplates(self, title):
         """ show template in recent templates list """
@@ -493,7 +499,7 @@ class Window(QMainWindow, Ui_MainWindow):
             widget = self.templateLayout.itemAt(i).widget()
             if widget.defaultAction().value == title:# template already exists in recents
                 return widget
-        btn = PixmapButton(self)
+        btn = DraggableTemplateButton(self)
         canvas = Canvas()
         thumbnail = canvas.renderObjects([template]).scaledToHeight(48, Qt.TransformationMode.SmoothTransformation)
         btn.setPixmap(QPixmap.fromImage(thumbnail))

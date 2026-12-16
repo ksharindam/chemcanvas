@@ -24,14 +24,126 @@ def get_active_floater():
     return None
 
 
+def _is_text_input_focused():
+    from PyQt6.QtWidgets import QLineEdit, QTextEdit, QPlainTextEdit, QComboBox
+    fw = QApplication.focusWidget()
+    if isinstance(fw, (QLineEdit, QTextEdit, QPlainTextEdit, QComboBox)):
+        return True
+    tool = getattr(App, "tool", None)
+    sub = getattr(tool, "subtool", None) if tool else None
+    if getattr(sub, "editing_atom", None) is not None:
+        return True
+    return False
+
+
+def _transform_selected_objects(ev):
+    canvas = getattr(App, "canvas", None)
+    if not canvas or not getattr(canvas, "selected_objs", None):
+        return False
+    mods = ev.modifiers()
+    if mods & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier):
+        return False
+    key = ev.key()
+    if key not in (Qt.Key.Key_R, Qt.Key.Key_L, Qt.Key.Key_H, Qt.Key.Key_V):
+        return False
+
+    from atom import Atom
+    from bond import Bond
+    from molecule import Molecule
+    from tool_helpers import draw_objs_recursively, get_objs_with_all_children
+
+    selected = list(canvas.selected_objs)
+    atoms = set()
+    mols = set()
+    other_toplevel = set()
+    for o in selected:
+        if isinstance(o, Atom):
+            atoms.add(o)
+            if getattr(o, "molecule", None):
+                mols.add(o.molecule)
+        elif isinstance(o, Bond):
+            atoms.add(o.atom1)
+            atoms.add(o.atom2)
+            if getattr(o, "molecule", None):
+                mols.add(o.molecule)
+        elif isinstance(o, Molecule):
+            atoms.update(o.atoms)
+            mols.add(o)
+        elif getattr(o, "is_toplevel", False):
+            other_toplevel.add(o)
+
+    if not atoms and not other_toplevel:
+        return False
+
+    # Expand to whole molecules if any atom/bond of a molecule is selected
+    for m in mols:
+        atoms.update(m.atoms)
+
+    xs = [a.x for a in atoms]
+    ys = [a.y for a in atoms]
+    if not xs or not ys:
+        return False
+    cx = (min(xs) + max(xs)) / 2.0
+    cy = (min(ys) + max(ys)) / 2.0
+
+    step = 90.0 if (mods & Qt.KeyboardModifier.ShiftModifier) else 30.0
+    angle_deg = 0.0
+    flip_h = False
+    flip_v = False
+    label = "Transform Selection"
+    if key == Qt.Key.Key_R:
+        angle_deg = step
+        label = f"Rotate Selection +{int(step)}°"
+    elif key == Qt.Key.Key_L:
+        angle_deg = -step
+        label = f"Rotate Selection -{int(step)}°"
+    elif key == Qt.Key.Key_H:
+        flip_h = True
+        label = "Flip Selection Horizontally"
+    elif key == Qt.Key.Key_V:
+        flip_v = True
+        label = "Flip Selection Vertically"
+
+    rad = radians(angle_deg)
+    c, s = cos(rad), sin(rad)
+    for a in atoms:
+        dx = a.x - cx
+        dy = a.y - cy
+        if flip_h:
+            dx = -dx
+        if flip_v:
+            dy = -dy
+        a.x = cx + dx * c - dy * s
+        a.y = cy + dx * s + dy * c
+
+    for m in mols:
+        for o in get_objs_with_all_children([m]):
+            if isinstance(o, Atom):
+                o.hydrogen_pos = None
+            elif isinstance(o, Bond) and getattr(o, "auto_second_line_side", False):
+                o.second_line_side = None
+        draw_recursively(m)
+
+    if other_toplevel:
+        draw_objs_recursively(other_toplevel)
+    canvas.save_state_to_undo_stack(label)
+    if getattr(App, "window", None):
+        App.window.showStatus(label)
+    return True
+
+
 class _FloatingKeyFilter(QObject):
-    """ Global event filter so R/L/H/V work both while hovering and during QDrag """
+    """ Global event filter so R/L/H/V work on floating templates and selected models (except in text/search inputs) """
     def eventFilter(self, obj, ev):
         if ev.type() == QEvent.Type.KeyPress:
+            if _is_text_input_focused():
+                return False
             floater = get_active_floater()
             if floater and floater.is_active():
                 if floater.handle_key_event(ev):
                     return True
+            if _transform_selected_objects(ev):
+                return True
         return False
 
 
@@ -52,6 +164,24 @@ class DraggableTemplateButton(QToolButton):
         super().__init__(parent)
         self._drag_start_pos = None
         ensure_key_filter_installed()
+
+    def setPixmap(self, pm):
+        from PyQt6.QtGui import QIcon
+        self._cached_pm = pm
+        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        self.setIcon(QIcon(pm))
+        self.setIconSize(pm.size())
+        if self.defaultAction():
+            self.defaultAction().setIcon(QIcon(pm))
+
+    def setDefaultAction(self, act):
+        super().setDefaultAction(act)
+        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        if getattr(self, "_cached_pm", None) is not None:
+            from PyQt6.QtGui import QIcon
+            act.setIcon(QIcon(self._cached_pm))
+            self.setIcon(QIcon(self._cached_pm))
+            self.setIconSize(self._cached_pm.size())
 
     def mousePressEvent(self, ev):
         if ev.button() == Qt.MouseButton.LeftButton:
@@ -659,4 +789,7 @@ def _ft_try_peptide_condense(floater):
     return True
 # --- End FloatingTemplate Condensation Helper v2 ---
 
-
+try:
+    ensure_key_filter_installed()
+except Exception:
+    pass
