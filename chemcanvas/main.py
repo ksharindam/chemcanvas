@@ -35,6 +35,24 @@ from managers import AutosaveManager
 from template_manager import (TemplateManager, find_template_icon,
     TemplateChooserDialog, TemplateManagerDialog, TemplateSearchWidget)
 from fileformat_smiles import Smiles
+from rulers import PageRuler, RulerCornerWidget
+from hydrogen_tools import (
+    apply_hydrogen_display_mode,
+    apply_aromaticity_display_mode,
+    get_selected_molecules,
+)
+from edit_tools import (
+    edit_cut, edit_copy, edit_paste, edit_duplicate,
+    edit_delete, edit_select_all, edit_invert_selection, edit_deselect_all,
+)
+from PyQt6.QtGui import QShortcut, QKeySequence
+from floating_template import DraggableTemplateButton, MIME_TYPE, get_active_floater
+from structure_cleaner import clean_selected_structures
+from molecule_calculator import calculate_property_mode
+from molecule_exporter import attach_export_molecule_menu
+from drawing_styles import attach_drawing_style_menu
+from rapid_zoom import attach_rapid_zoom_dropdown
+from open_select_hook import hook_open_file_select_tool
 from widgets import (PaletteWidget, TextBoxDialog, UpdateDialog, UpdateChecker,
     PixmapButton, FlowLayout, SearchBox, wait, ErrorDialog, ColorButton, TextEdit)
 from settings_ui import (SettingsDialog, ImageExportSettingsDialog, PageSetupDialog,
@@ -68,6 +86,8 @@ class Window(QMainWindow, Ui_MainWindow):
         curr_dir = self.settings.value("WorkingDir", "")
         self.recent_files = self.settings.value("RecentFiles", None) or []
         Settings.show_carbon = self.settings.value("ShowCarbon", "Terminal")
+        Settings.show_hydrogen = self.settings.value("ShowHydrogen", "None")
+        Settings.show_aromaticity = self.settings.value("ShowAromaticity", "false") == "true"
         # load global Settings
         self.loadSettings()
         # init some variables
@@ -115,6 +135,20 @@ class Window(QMainWindow, Ui_MainWindow):
             if action.text()==Settings.show_carbon:
                 action.setChecked(True)
         self.showCarbonActionGroup.triggered.connect(self.onShowCarbonModeChange)
+
+        # Uniform Show Hydrogen radio group (None / Polar / All)
+        self.showHydrogenActionGroup = QActionGroup(self)
+        self.showHydrogenActionGroup.addAction(self.actionHydrogenNone)
+        self.showHydrogenActionGroup.addAction(self.actionHydrogenPolar)
+        self.showHydrogenActionGroup.addAction(self.actionHydrogenAll)
+        for action in self.showHydrogenActionGroup.actions():
+            if action.text() == Settings.show_hydrogen:
+                action.setChecked(True)
+        self.showHydrogenActionGroup.triggered.connect(self.onShowHydrogenModeChange)
+
+        # Reversible Show Aromaticity toggle
+        self.actionShowAromaticity.setChecked(Settings.show_aromaticity)
+        self.actionShowAromaticity.toggled.connect(self.onShowAromaticityToggle)
 
         self.toolBar.setIconSize(QSize(22,22))
         # add main actions
@@ -202,7 +236,7 @@ class Window(QMainWindow, Ui_MainWindow):
             action.setCheckable(True)
             self.structureGroup.addAction(action)
             # create toolbutton
-            btn = QToolButton(self.rightFrame)
+            btn = DraggableTemplateButton(self.rightFrame)
             btn.setDefaultAction(action)
             row, col = i//cols+1, i%cols
             self.rightGrid.addWidget(btn, row, col, 1,1)
@@ -247,10 +281,58 @@ class Window(QMainWindow, Ui_MainWindow):
 
         self.actionUndo.triggered.connect(self.undo)
         self.actionRedo.triggered.connect(self.redo)
+        self.actionCut.triggered.connect(lambda: edit_cut())
+        self.actionCopy.triggered.connect(lambda: edit_copy())
+        self.actionPaste.triggered.connect(lambda: edit_paste())
+        self.actionDuplicate.triggered.connect(lambda: edit_duplicate())
+        self.actionDelete.triggered.connect(lambda: edit_delete())
+        self.actionSelectAll.triggered.connect(lambda: edit_select_all())
+        self.actionInvertSelection.triggered.connect(lambda: edit_invert_selection())
+        self.actionDeselectAll.triggered.connect(lambda: edit_deselect_all())
         self.actionShowGrid.triggered.connect(self.showPageGrid)
         self.actionGridSettings.triggered.connect(self.setupPageGrid)
+        self.actionShowRulers.triggered.connect(self.showPageRulers)
+        self.rulerUnitActionGroup = QActionGroup(self)
+        self.rulerUnitActionGroup.addAction(self.actionRulerMM)
+        self.rulerUnitActionGroup.addAction(self.actionRulerInch)
+        self.actionRulerMM.setChecked(Settings.ruler_unit == "mm")
+        self.actionRulerInch.setChecked(Settings.ruler_unit == "in")
+        self.rulerUnitActionGroup.triggered.connect(self.onRulerUnitChange)
         self.actionRedo.triggered.connect(self.redo)
+        self.actionCleanStructure = QAction('Clean Structure', self)
+        self.actionCleanStructure.setShortcut('Ctrl+Shift+K')
+        self.actionCleanStructure.setStatusTip('Clean and standardize 2D bond lengths and angles of selected structure')
+        self.actionCleanStructure.triggered.connect(clean_selected_structures)
+        _tools_menus = [w for w in self.actionGenSmiles.associatedObjects() if hasattr(w, 'insertAction')]
+        if _tools_menus:
+            _tools_menus[0].insertAction(self.actionGenSmiles, self.actionCleanStructure)
+            _tools_menus[0].insertSeparator(self.actionGenSmiles)
+        else:
+            self.addAction(self.actionCleanStructure)
         self.actionGenSmiles.triggered.connect(self.generateSmiles)
+        hook_open_file_select_tool(self)
+        attach_rapid_zoom_dropdown(self)
+        attach_drawing_style_menu(self)
+        attach_export_molecule_menu(self)
+        _calc_menus = [w for w in self.actionGenSmiles.associatedObjects() if hasattr(w, 'addMenu')]
+        if _calc_menus:
+            self.menuCalculate = _calc_menus[0].addMenu('Calculate')
+            _calc_items = [
+                'Molecular Formula', 'Formula Weight', None,
+                'Composition', 'Molar Refractivity', 'Molar Volume', 'Parachor',
+                'Index of Refraction', 'Surface Tension', 'Density', 'Polarizability',
+                'RDBE', 'Monoisotopic Mass', 'Nominal Mass', 'Average Mass',
+                'M+', 'M-', '[M+H]+', '[M+H]-', '[M-H]+', '[M-H]-', None,
+                'cLogP', 'TPSA', 'HBD / HBA', 'Rotatable Bonds', None,
+                'All Properties', 'Select Properties to Calculate...', 'Selected Properties'
+            ]
+            for _item_label in _calc_items:
+                if _item_label is None:
+                    self.menuCalculate.addSeparator()
+                else:
+                    _act = QAction(_item_label, self)
+                    _act.triggered.connect(lambda checked=False, k=_item_label: calculate_property_mode(k))
+                    self.menuCalculate.addAction(_act)
         self.actionReadSmiles.triggered.connect(self.readSmiles)
         self.actionPrintLabel.triggered.connect(self.printLabel)
         self.actionDrawingSettings.triggered.connect(self.drawingSettings)
@@ -263,6 +345,7 @@ class Window(QMainWindow, Ui_MainWindow):
 
         # other things to initialize
         self.actionShowGrid.setChecked(Settings.show_page_grid)
+        self.actionShowRulers.setChecked(Settings.show_rulers)
         self.newTab()
         self.updatePageIndicator()
         self.actionSave.setEnabled(False)
@@ -272,6 +355,16 @@ class Window(QMainWindow, Ui_MainWindow):
             self.showMaximized()
         else:
             self.show()
+
+        # _esc_qshortcut_installed
+        try:
+            from PyQt6.QtGui import QShortcut, QKeySequence
+            from canvas import _global_escape_to_select_move
+            self._esc_shortcut = QShortcut(QKeySequence("Escape"), self)
+            self._esc_shortcut.activated.connect(_global_escape_to_select_move)
+        except Exception:
+            pass
+
         wait(50) # wait for window to appear, to position any popup dialogs correctly
         # first open the file passed at commandline, then try crash recovery
         if filename:
@@ -308,6 +401,8 @@ class Window(QMainWindow, Ui_MainWindow):
         new_page_margins = settings.value("NewPageMargins", "0,0,0,0")
         Settings.new_page_margins = tuple(map(float, new_page_margins.split(",")))
         Settings.show_page_grid = settings.value("ShowPageGrid", "false")=="true"
+        Settings.show_rulers = settings.value("ShowRulers", "false")=="true"
+        Settings.ruler_unit = settings.value("RulerUnit", "mm")
         Settings.page_grid_spacing = int(settings.value("PageGridSpacing", Settings.page_grid_spacing))
         Settings.page_grid_major_every = int(settings.value("PageGridSpacing", Settings.page_grid_major_every))
         # image export settings
@@ -394,19 +489,25 @@ class Window(QMainWindow, Ui_MainWindow):
 
 
     def useTemplate(self, title):
-        """ place template on canvas and add to recent templates """
+        """ Select searched template as floating candidate without auto-placing on canvas """
         self.searchBox.clear()
         btn = self.addToRecentTemplates(title)
-        btn.defaultAction().trigger()# select the button
-        if not self.templateSearchWidget.autoPlacementBtn.isChecked():
-            return
-        mol = App.template_manager.templates[title]
-        x1,y1,x2,y2 = mol.bounding_box()
-        x,y = App.canvas.find_place_for_obj_size(x2-x1, y2-y1)
-        mol = App.template_manager.get_transformed_template(mol, (x,y))
-        App.canvas.addObject(mol)
-        draw_recursively(mol)
-        App.canvas.save_state_to_undo_stack("add template : %s"% mol.name)
+        btn.defaultAction().trigger()
+        if hasattr(self, "selectToolByName"):
+            self.selectToolByName("StructureTool")
+        from tools import toolsettings
+        toolsettings["mode"] = "template"
+        toolsettings["structure"] = title
+        if getattr(App, "tool", None) and hasattr(App.tool, "init_subtool"):
+            App.tool.init_subtool("template")
+        floater = get_active_floater()
+        if floater and getattr(App, "canvas", None):
+            try:
+                from PyQt6.QtGui import QCursor
+                pt = App.canvas.mapToScene(App.canvas.mapFromGlobal(QCursor.pos()))
+                floater.update_preview(pt.x(), pt.y())
+            except Exception:
+                pass
 
     def addToRecentTemplates(self, title):
         """ show template in recent templates list """
@@ -415,7 +516,7 @@ class Window(QMainWindow, Ui_MainWindow):
             widget = self.templateLayout.itemAt(i).widget()
             if widget.defaultAction().value == title:# template already exists in recents
                 return widget
-        btn = PixmapButton(self)
+        btn = DraggableTemplateButton(self)
         canvas = Canvas()
         thumbnail = canvas.renderObjects([template]).scaledToHeight(48, Qt.TransformationMode.SmoothTransformation)
         btn.setPixmap(QPixmap.fromImage(thumbnail))
@@ -463,6 +564,8 @@ class Window(QMainWindow, Ui_MainWindow):
         for view_tab in self.tabs:
             view_tab.resetTransform()
             view_tab.scale(Settings.basic_scale*scale, Settings.basic_scale*scale)
+        for view_tab in self.tabs:
+            view_tab.updateRulers()
         self.zoomLabel.setText("%i%%"%int(scale*100))
 
     def updatePageIndicator(self):
@@ -950,6 +1053,24 @@ class Window(QMainWindow, Ui_MainWindow):
             tab.canvas.update_page_grid_settings()
             tab.canvas.update_page_grid()
 
+    def showPageRulers(self, checked):
+        Settings.show_rulers = self.actionShowRulers.isChecked()
+        self.settings.setValue("ShowRulers", Settings.show_rulers)
+        for tab in self.tabs:
+            tab.updateRulers()
+
+    def onRulerUnitChange(self, action):
+        Settings.ruler_unit = "in" if action == self.actionRulerInch else "mm"
+        self.settings.setValue("RulerUnit", Settings.ruler_unit)
+        for tab in self.tabs:
+            tab.updateRulers()
+
+    def toggleRulerUnit(self):
+        if Settings.ruler_unit == "mm":
+            self.actionRulerInch.trigger()
+        else:
+            self.actionRulerMM.trigger()
+
     # ---------------------  Chemistry ----------------------------
 
     def generateSmiles(self):
@@ -1029,12 +1150,36 @@ class Window(QMainWindow, Ui_MainWindow):
 
 
     def onShowCarbonModeChange(self, action):
-        App.canvas.show_carbon = action.text()
-        objects = get_objs_with_all_children(App.canvas.objects)
-        [o.update_visibility() for o in objects if o.class_name=="Atom"]
-        objs = sorted(objects, key=lambda x : x.redraw_priority)
-        [o.draw() for o in objs]
-        self.settings.setValue("ShowCarbon", App.canvas.show_carbon)
+        # Update active default for future molecules and apply to selected molecules only
+        mode = action.text()
+        Settings.show_carbon = mode
+        App.canvas.show_carbon = mode
+        self.settings.setValue("ShowCarbon", mode)
+        selected_mols = get_selected_molecules(App.canvas)
+        if selected_mols:
+            for mol in selected_mols:
+                mol.show_carbon = mode
+                for atom in mol.atoms:
+                    atom.update_visibility()
+            objects = get_objs_with_all_children(selected_mols)
+            objs = sorted(objects, key=lambda x: x.redraw_priority)
+            [o.draw() for o in objs]
+            App.canvas.save_state_to_undo_stack(f"Show Carbon: {mode}")
+
+    def onShowHydrogenModeChange(self, action):
+        # Update active default for future molecules and apply to selected molecules only
+        mode = action.text()
+        Settings.show_hydrogen = mode
+        App.canvas.show_hydrogen = mode
+        self.settings.setValue("ShowHydrogen", mode)
+        apply_hydrogen_display_mode(App.canvas, mode, selected_only=True)
+
+    def onShowAromaticityToggle(self, checked):
+        # Update active default for future molecules and toggle aromaticity on selected molecules
+        Settings.show_aromaticity = bool(checked)
+        App.canvas.show_aromaticity = bool(checked)
+        self.settings.setValue("ShowAromaticity", "true" if checked else "false")
+        apply_aromaticity_display_mode(App.canvas, checked, selected_only=True)
 
     def showStatus(self, msg):
         self.statusbar.showMessage(msg)
@@ -1092,7 +1237,43 @@ class Window(QMainWindow, Ui_MainWindow):
             self.templateSearchWidget.reposition()
 
     def closeEvent(self, ev):
-        """ Save all settings on window close """
+        """ Confirm exit and prompt to save unsaved documents before closing """
+        unsaved_tabs = [
+            (i, tab) for i, tab in enumerate(self.tabs)
+            if not tab.canvas.is_saved and tab.canvas.objects
+        ]
+        if unsaved_tabs:
+            for i, tab in unsaved_tabs:
+                self.tabWidget.setCurrentIndex(i)
+                doc_name = os.path.basename(tab.filename) if tab.filename else "Untitled"
+                reply = QMessageBox.question(
+                    self,
+                    "Save Changes?",
+                    f"Document '{doc_name}' has unsaved changes.\nDo you want to save before exiting?",
+                    QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
+                    QMessageBox.StandardButton.Save,
+                )
+                if reply == QMessageBox.StandardButton.Save:
+                    self.overwrite()
+                    if not tab.canvas.is_saved:
+                        ev.ignore()
+                        return
+                elif reply == QMessageBox.StandardButton.Cancel:
+                    ev.ignore()
+                    return
+        else:
+            reply = QMessageBox.question(
+                self,
+                "Exit ChemCanvas?",
+                "Are you sure you want to exit ChemCanvas?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                ev.ignore()
+                return
+
+        # Save all settings on window close
         self.autosave_manager.remove_all_backups()
         self.settings.setValue("WindowMaximized", self.isMaximized())
         if not self.isMaximized():
@@ -1176,12 +1357,119 @@ class CanvasTab(QGraphicsView):
         self.canvas.update_page_grid_settings()
         self.canvas.setupPages(*Settings.new_page_size, 1)
         self.canvas.show_carbon = Settings.show_carbon
+        self.canvas.show_hydrogen = Settings.show_hydrogen
+        self.canvas.show_aromaticity = Settings.show_aromaticity
         self.canvas.currentPageChanged.connect(App.window.updatePageIndicator)
         # without accepting dragMoveEvent dropEvent does not occur
         self.dragMoveEvent = self.dragEnterEvent # use same function for both event
 
         self.filename = ''
         self.selected_filter = ''
+
+        # Page Rulers (Top horizontal + Left vertical + Corner unit badge)
+        self.ruler_top_h = 22
+        self.ruler_left_w = 28
+        self.hRuler = PageRuler(Qt.Orientation.Horizontal, self)
+        self.vRuler = PageRuler(Qt.Orientation.Vertical, self)
+        self.rulerCorner = RulerCornerWidget(self)
+        self.rulerCorner.unitToggled.connect(App.window.toggleRulerUnit)
+        self.setAcceptDrops(True)
+        self.setMouseTracking(True)
+        self._zoom_factor = 1.0
+        self._sc_reset_zoom = QShortcut(QKeySequence("Ctrl+0"), self)
+        self._sc_reset_zoom.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._sc_reset_zoom.activated.connect(self.resetZoom)
+        self.horizontalScrollBar().valueChanged.connect(self.updateRulers)
+        self.verticalScrollBar().valueChanged.connect(self.updateRulers)
+        self.updateRulers()
+
+    def updateRulers(self, *args):
+        show = Settings.show_rulers
+        self.hRuler.setVisible(show)
+        self.vRuler.setVisible(show)
+        self.rulerCorner.setVisible(show)
+        if show:
+            self.setViewportMargins(self.ruler_left_w, self.ruler_top_h, 0, 0)
+            self.rulerCorner.setGeometry(0, 0, self.ruler_left_w, self.ruler_top_h)
+            self.hRuler.setGeometry(self.ruler_left_w, 0, max(0, self.width() - self.ruler_left_w), self.ruler_top_h)
+            self.vRuler.setGeometry(0, self.ruler_top_h, self.ruler_left_w, max(0, self.height() - self.ruler_top_h))
+            self.rulerCorner.update()
+            self.hRuler.update()
+            self.vRuler.update()
+        else:
+            self.setViewportMargins(0, 0, 0, 0)
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.updateRulers()
+
+    def resetZoom(self):
+        self.resetTransform()
+        self._zoom_factor = 1.0
+        if Settings.show_rulers:
+            self.updateRulers()
+        if App.window:
+            App.window.showStatus("Zoom: 100%")
+
+    def wheelEvent(self, ev):
+        if ev.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            delta = ev.angleDelta().y()
+            if delta == 0:
+                return
+            factor = 1.15 if delta > 0 else (1.0 / 1.15)
+            new_zoom = self._zoom_factor * factor
+            if 0.15 <= new_zoom <= 8.0:
+                old_anchor = self.transformationAnchor()
+                self.setTransformationAnchor(self.ViewportAnchor.AnchorUnderMouse)
+                self.scale(factor, factor)
+                self._zoom_factor = new_zoom
+                self.setTransformationAnchor(old_anchor)
+                if Settings.show_rulers:
+                    self.updateRulers()
+                if App.window:
+                    App.window.showStatus(f"Zoom: {int(round(self._zoom_factor * 100))}%")
+            ev.accept()
+            return
+        super().wheelEvent(ev)
+
+    def dragEnterEvent(self, ev):
+        if ev.mimeData().hasFormat(MIME_TYPE):
+            ev.acceptProposedAction()
+        else:
+            super().dragEnterEvent(ev)
+
+    def dragMoveEvent(self, ev):
+        if ev.mimeData().hasFormat(MIME_TYPE):
+            ev.acceptProposedAction()
+            scene_pt = self.mapToScene(ev.position().toPoint())
+            floater = get_active_floater()
+            if floater:
+                floater.update_preview(scene_pt.x(), scene_pt.y())
+        else:
+            super().dragMoveEvent(ev)
+
+    def dragLeaveEvent(self, ev):
+        floater = get_active_floater()
+        if floater:
+            floater.clear()
+        super().dragLeaveEvent(ev)
+
+    def dropEvent(self, ev):
+        if ev.mimeData().hasFormat(MIME_TYPE):
+            ev.acceptProposedAction()
+            scene_pt = self.mapToScene(ev.position().toPoint())
+            floater = get_active_floater()
+            if floater:
+                floater.commit_at(scene_pt.x(), scene_pt.y())
+        else:
+            super().dropEvent(ev)
+
+    def mouseMoveEvent(self, ev):
+        if Settings.show_rulers:
+            pt = ev.position()
+            self.hRuler.setCursorPos(pt.x() - self.ruler_left_w)
+            self.vRuler.setCursorPos(pt.y() - self.ruler_top_h)
+        super().mouseMoveEvent(ev)
 
     def setFilename(self, filename):
         self.filename = filename

@@ -276,9 +276,10 @@ class CoordsGenerator:
                 if ss:
                     st = ss[0] # we choose the first one if more are present
                     e = v.get_edge_leading_to(st.references[0])
-                    e.type = "wedge" if st.value==StereoChemistry.CLOCKWISE else "hashed_wedge"
-                    if e.atoms[0]!=v:
-                        e.reverse_direction()
+                    if e is not None:
+                        e.type = "wedge" if st.value==StereoChemistry.CLOCKWISE else "hashed_wedge"
+                        if e.atoms[0]!=v:
+                            e.reverse_direction()
         return to_go
 
 

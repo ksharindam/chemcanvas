@@ -186,6 +186,7 @@ def get_delocalizations_having_atoms(atoms):
     delocalizations = []
     mols = set(a.molecule for a in atoms)
     for mol in mols:
+        if mol is None: continue
         for deloc in mol.delocalizations:
             if set(deloc.atoms) & atoms:
                 delocalizations.append(deloc)

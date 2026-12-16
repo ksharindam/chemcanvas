@@ -108,6 +108,16 @@
     </property>
     <addaction name="actionUndo"/>
     <addaction name="actionRedo"/>
+    <addaction name="separator"/>
+    <addaction name="actionCut"/>
+    <addaction name="actionCopy"/>
+    <addaction name="actionPaste"/>
+    <addaction name="actionDuplicate"/>
+    <addaction name="actionDelete"/>
+    <addaction name="separator"/>
+    <addaction name="actionSelectAll"/>
+    <addaction name="actionInvertSelection"/>
+    <addaction name="actionDeselectAll"/>
    </widget>
    <widget class="QMenu" name="menuTools">
     <property name="title">
@@ -136,16 +146,36 @@
      <addaction name="actionShowTerminal"/>
      <addaction name="actionShowAll"/>
     </widget>
+    <widget class="QMenu" name="menuShow_Hydrogen">
+     <property name="title">
+      <string>Show Hydrogen</string>
+     </property>
+     <addaction name="actionHydrogenNone"/>
+     <addaction name="actionHydrogenPolar"/>
+     <addaction name="actionHydrogenAll"/>
+    </widget>
     <addaction name="actionDrawingSettings"/>
     <addaction name="menuShow_Carbon"/>
+    <addaction name="menuShow_Hydrogen"/>
+    <addaction name="actionShowAromaticity"/>
     <addaction name="actionAutosaveSettings"/>
    </widget>
    <widget class="QMenu" name="menuView">
     <property name="title">
      <string>View</string>
     </property>
+    <widget class="QMenu" name="menuRulerUnits">
+     <property name="title">
+      <string>Ruler Units</string>
+     </property>
+     <addaction name="actionRulerMM"/>
+     <addaction name="actionRulerInch"/>
+    </widget>
     <addaction name="actionShowGrid"/>
     <addaction name="actionGridSettings"/>
+    <addaction name="separator"/>
+    <addaction name="actionShowRulers"/>
+    <addaction name="menuRulerUnits"/>
    </widget>
    <addaction name="menuFile"/>
    <addaction name="menuEdit"/>
@@ -407,6 +437,126 @@
   <action name="actionAutosaveSettings">
    <property name="text">
     <string>AutoSave Settings</string>
+   </property>
+  </action>
+  <action name="actionCut">
+   <property name="text">
+    <string>Cut</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+X</string>
+   </property>
+  </action>
+  <action name="actionCopy">
+   <property name="text">
+    <string>Copy</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+C</string>
+   </property>
+  </action>
+  <action name="actionPaste">
+   <property name="text">
+    <string>Paste</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+V</string>
+   </property>
+  </action>
+  <action name="actionDuplicate">
+   <property name="text">
+    <string>Duplicate</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+D</string>
+   </property>
+  </action>
+  <action name="actionDelete">
+   <property name="text">
+    <string>Delete</string>
+   </property>
+   <property name="shortcut">
+    <string>Del</string>
+   </property>
+  </action>
+  <action name="actionSelectAll">
+   <property name="text">
+    <string>Select All</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+A</string>
+   </property>
+  </action>
+  <action name="actionInvertSelection">
+   <property name="text">
+    <string>Invert Selection</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+I</string>
+   </property>
+  </action>
+  <action name="actionDeselectAll">
+   <property name="text">
+    <string>Deselect All</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+A</string>
+   </property>
+  </action>
+  <action name="actionHydrogenNone">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>None</string>
+   </property>
+  </action>
+  <action name="actionHydrogenPolar">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Polar</string>
+   </property>
+  </action>
+  <action name="actionHydrogenAll">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>All</string>
+   </property>
+  </action>
+  <action name="actionShowAromaticity">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Show Aromaticity</string>
+   </property>
+  </action>
+  <action name="actionShowRulers">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Show Rulers</string>
+   </property>
+  </action>
+  <action name="actionRulerMM">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Millimeters (mm)</string>
+   </property>
+  </action>
+  <action name="actionRulerInch">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Inches (in)</string>
    </property>
   </action>
  </widget>
