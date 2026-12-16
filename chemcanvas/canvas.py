@@ -63,7 +63,9 @@ class Canvas(QGraphicsScene):
         self.removeItem(item)
 
         self.undo_manager = UndoManager(self)
-        self.show_carbon = "None"
+        self.show_carbon = Settings.show_carbon
+        self.show_hydrogen = Settings.show_hydrogen
+        self.show_aromaticity = Settings.show_aromaticity
 
     @property
     def page_size_pt(self):

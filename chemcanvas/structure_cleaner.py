@@ -335,11 +335,48 @@ def _find_sssr(atoms, adj):
     return sssr
 
 
+def _circumcenter_of_points(pts):
+    """Compute circumcenter (cx, cy) of 3+ non-collinear 2D points via circle fit."""
+    if len(pts) < 3:
+        return None
+    x1, y1 = pts[0]
+    x2, y2 = pts[1]
+    x3, y3 = pts[2]
+    d = 2.0 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
+    if abs(d) < 1e-6:
+        return None
+    ux = (
+        (x1 * x1 + y1 * y1) * (y2 - y3)
+        + (x2 * x2 + y2 * y2) * (y3 - y1)
+        + (x3 * x3 + y3 * y3) * (y1 - y2)
+    ) / d
+    uy = (
+        (x1 * x1 + y1 * y1) * (x3 - x2)
+        + (x2 * x2 + y2 * y2) * (x1 - x3)
+        + (x3 * x3 + y3 * y3) * (x2 - x1)
+    ) / d
+    return (ux, uy)
+
+
 def _build_ring_system_coords(ring_cluster, adj, bond_len):
     pos = {}
     locked = set()
     remaining_rings = list(ring_cluster)
-    first = remaining_rings.pop(0)
+
+    # Start from the most central ring (ring sharing the most atoms with other rings)
+    if len(remaining_rings) > 1:
+        def _ring_connectivity(idx):
+            r_set = set(remaining_rings[idx])
+            return sum(
+                len(r_set & set(other))
+                for j, other in enumerate(remaining_rings)
+                if j != idx
+            )
+        best_start = max(range(len(remaining_rings)), key=_ring_connectivity)
+        first = remaining_rings.pop(best_start)
+    else:
+        first = remaining_rings.pop(0)
+
     n = len(first)
     R = bond_len / (2.0 * sin(pi / n))
     start_ang = -pi / 2.0 if n % 2 == 1 else -pi / 2.0 + pi / n
@@ -349,18 +386,58 @@ def _build_ring_system_coords(ring_cluster, adj, bond_len):
         locked.add(a)
 
     while remaining_rings:
-        pick_idx = None
-        for idx, r in enumerate(remaining_rings):
-            if any(a in locked for a in r):
-                pick_idx = idx
-                break
-        if pick_idx is None:
-            pick_idx = 0
+        # Prioritize rings that already have the most locked atoms (peri-fused first, then edge-fused)
+        pick_idx = max(
+            range(len(remaining_rings)),
+            key=lambda idx: sum(1 for a in remaining_rings[idx] if a in locked),
+        )
         ring = remaining_rings.pop(pick_idx)
         n = len(ring)
         R = bond_len / (2.0 * sin(pi / n))
         shared = [a for a in ring if a in locked]
-        if len(shared) == 2 and shared[1] in adj[shared[0]]:
+
+        if len(shared) >= 3:
+            # Peri-fused ring (shares 2+ consecutive bonds, e.g. coronene, pyrene, fluoranthene)
+            unlocked_indices = [i for i, a in enumerate(ring) if a not in locked]
+            if not unlocked_indices:
+                continue
+            start_i = 0
+            for i in range(n):
+                if ring[i] in locked and ring[(i - 1) % n] not in locked:
+                    start_i = i
+                    break
+            ordered = ring[start_i:] + ring[:start_i]
+            locked_chain = [a for a in ordered if a in locked]
+            pts = [pos[a] for a in locked_chain]
+            cc = _circumcenter_of_points(pts)
+            if cc is not None and len(locked_chain) >= 3:
+                rcx, rcy = cc
+                r_fit = sum(hypot(px - rcx, py - rcy) for px, py in pts) / len(pts)
+                a_first = atan2(pos[locked_chain[0]][1] - rcy, pos[locked_chain[0]][0] - rcx)
+                a_second = atan2(pos[locked_chain[1]][1] - rcy, pos[locked_chain[1]][0] - rcx)
+                step = (a_second - a_first + pi) % (2.0 * pi) - pi
+                for k, a in enumerate(ordered):
+                    if a not in locked:
+                        ang = a_first + k * step
+                        pos[a] = [rcx + r_fit * cos(ang), rcy + r_fit * sin(ang)]
+                        locked.add(a)
+            else:
+                p0, p1 = pos[locked_chain[0]], pos[locked_chain[-1]]
+                mx, my = (p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0
+                mid_locked = pos[locked_chain[len(locked_chain) // 2]]
+                vx, vy = mx - mid_locked[0], my - mid_locked[1]
+                vlen = hypot(vx, vy) or 1.0
+                ux, uy = vx / vlen, vy / vlen
+                for k, a in enumerate(ordered):
+                    if a not in locked:
+                        frac = (k - len(locked_chain) + 1) / max(1, n - len(locked_chain) + 1)
+                        bx = p1[0] + frac * (p0[0] - p1[0])
+                        by = p1[1] + frac * (p0[1] - p1[1])
+                        pos[a] = [bx + ux * bond_len * 0.85, by + uy * bond_len * 0.85]
+                        locked.add(a)
+
+        elif len(shared) == 2 and shared[1] in adj[shared[0]]:
+            # Standard 2-atom edge fusion: orient outward away from local neighbors of shared edge
             i0 = ring.index(shared[0])
             i1 = ring.index(shared[1])
             if (i0 + 1) % n != i1:
@@ -369,8 +446,16 @@ def _build_ring_system_coords(ring_cluster, adj, bond_len):
             ordered = ring[i0:] + ring[:i0]
             p0, p1 = pos[ordered[0]], pos[ordered[1]]
             edge_ang = atan2(p1[1] - p0[1], p1[0] - p0[0])
-            lx = sum(pos[a][0] for a in locked) / len(locked)
-            ly = sum(pos[a][1] for a in locked) / len(locked)
+            local_nbs = [
+                nb for nb in (list(adj[ordered[0]]) + list(adj[ordered[1]]))
+                if nb in locked and nb is not ordered[0] and nb is not ordered[1]
+            ]
+            if local_nbs:
+                lx = sum(pos[a][0] for a in local_nbs) / len(local_nbs)
+                ly = sum(pos[a][1] for a in local_nbs) / len(local_nbs)
+            else:
+                lx = sum(pos[a][0] for a in locked) / len(locked)
+                ly = sum(pos[a][1] for a in locked) / len(locked)
             mx, my = (p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0
             nx, ny = -sin(edge_ang), cos(edge_ang)
             if (mx + nx - lx) ** 2 + (my + ny - ly) ** 2 < (mx - nx - lx) ** 2 + (my - ny - ly) ** 2:
@@ -384,6 +469,7 @@ def _build_ring_system_coords(ring_cluster, adj, bond_len):
                 ang = a0 + k * step
                 pos[ordered[k]] = [rcx + R * cos(ang), rcy + R * sin(ang)]
                 locked.add(ordered[k])
+
         elif len(shared) == 1:
             spiro_atom = shared[0]
             i0 = ring.index(spiro_atom)
@@ -412,7 +498,6 @@ def _build_ring_system_coords(ring_cluster, adj, bond_len):
                     pos[a] = [rcx + R * cos(ang), rcy + R * sin(ang)]
                     locked.add(a)
     return pos
-
 
 def _attach_rigid_ring_system(sys_pos, anchor_atom, target_xy, out_ang, adj):
     ax0, ay0 = sys_pos[anchor_atom]
@@ -785,6 +870,11 @@ def clean_selected_structures():
         ok = _clean_with_rdkit(mol, bond_len) or _clean_pure_python(mol, bond_len)
         if ok:
             mol.handle_overlap()
+            for b in mol.bonds:
+                if getattr(b, "order", 1) >= 2:
+                    b.auto_second_line_side = True
+                    b.second_line_side = None
+                    b.mark_dirty()
             draw_recursively(mol)
             cleaned_count += 1
     if cleaned_count:

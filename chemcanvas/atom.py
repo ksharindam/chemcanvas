@@ -149,10 +149,12 @@ class Atom(Vertex, DrawableObject):
         if not self.molecule.canvas:
             self.visible = False
             return
-        if self.show_symbol or not self.neighbors or self.molecule.canvas.show_carbon=="All":
+        # Use per-molecule carbon display mode if set, otherwise fall back to canvas default
+        carbon_mode = getattr(self.molecule, "show_carbon", None) or self.molecule.canvas.show_carbon
+        if self.show_symbol or not self.neighbors or carbon_mode == "All":
             self.visible = True
             return
-        if self.molecule.canvas.show_carbon=="Terminal" and len(self.neighbors)==1:
+        if carbon_mode == "Terminal" and len(self.neighbors) == 1:
             self.visible = True
             return
         self.visible = False

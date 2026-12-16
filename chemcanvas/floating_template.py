@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QToolButton, QApplication
 
 from app_data import App, Settings
 from atom import Atom
+from bond import Bond
 from tool_helpers import move_objs, draw_recursively
 
 MIME_TYPE = "application/x-chemcanvas-template"
@@ -132,6 +133,85 @@ def _transform_selected_objects(ev):
     return True
 
 
+_LAST_NUDGE_CANVAS_ID = None
+_LAST_NUDGE_UNDO_LEN = -1
+
+
+def _nudge_selected_objects(ev):
+    """Move selected canvas objects with Up/Down/Left/Right arrow keys (Shift = 5x step)."""
+    global _LAST_NUDGE_CANVAS_ID, _LAST_NUDGE_UNDO_LEN
+    canvas = getattr(App, "canvas", None)
+    if not canvas or not getattr(canvas, "selected_objs", None):
+        return False
+    mods = ev.modifiers()
+    if mods & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier):
+        return False
+    key = ev.key()
+    if key not in (Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down):
+        return False
+
+    from bond import Bond
+    from molecule import Molecule
+    from tool_helpers import get_delocalizations_having_atoms, draw_objs_recursively
+
+    step = 10.0 if (mods & Qt.KeyboardModifier.ShiftModifier) else 2.0
+    dx = -step if key == Qt.Key.Key_Left else (step if key == Qt.Key.Key_Right else 0.0)
+    dy = -step if key == Qt.Key.Key_Up else (step if key == Qt.Key.Key_Down else 0.0)
+
+    selected = list(canvas.selected_objs)
+    to_move = set(selected)
+    to_redraw = set()
+
+    # Expand molecules and bonds to their constituent atoms & delocalizations
+    for obj in selected:
+        if isinstance(obj, Molecule):
+            to_move.update(obj.atoms)
+            to_move.update(obj.bonds)
+            to_move.update(obj.delocalizations)
+        elif isinstance(obj, Bond):
+            to_move.add(obj.atom1)
+            to_move.add(obj.atom2)
+
+    atoms = [o for o in to_move if isinstance(o, Atom)]
+    if atoms:
+        # Include any auto-hydrogens or child marks attached to moved atoms
+        bonds_to_redraw = {b for a in atoms for b in a.bonds} - to_move
+        to_redraw |= bonds_to_redraw
+        to_redraw |= {at for b in bonds_to_redraw for at in b.atoms}
+        to_redraw |= set(
+            get_delocalizations_having_atoms([a for a in atoms if getattr(a, "molecule", None) is not None])
+        )
+
+    if not to_move:
+        return False
+
+    move_objs(list(to_move), dx, dy)
+    all_affected = list(to_move | to_redraw)
+    for obj in all_affected:
+        if hasattr(obj, "mark_dirty"):
+            obj.mark_dirty()
+    draw_objs_recursively(all_affected)
+    canvas.redraw_dirty_objects()
+    if hasattr(canvas, "update_selection_markers"):
+        canvas.update_selection_markers()
+    canvas.update()
+
+    # Coalesce consecutive arrow nudges into one undo entry
+    undo_mgr = getattr(canvas, "undo_manager", None)
+    stack = getattr(undo_mgr, "undo_stack", None) if undo_mgr else None
+    cur_len = len(stack) if stack is not None else -1
+    if stack and _LAST_NUDGE_CANVAS_ID == id(canvas) and _LAST_NUDGE_UNDO_LEN == cur_len:
+        # Replace the top nudge snapshot with the updated position
+        try:
+            stack.pop()
+        except Exception:
+            pass
+    canvas.save_state_to_undo_stack("Move Selection")
+    _LAST_NUDGE_CANVAS_ID = id(canvas)
+    _LAST_NUDGE_UNDO_LEN = len(stack) if stack is not None else -1
+    return True
+
+
 class _FloatingKeyFilter(QObject):
     """ Global event filter so R/L/H/V work on floating templates and selected models (except in text/search inputs) """
     def eventFilter(self, obj, ev):
@@ -143,6 +223,8 @@ class _FloatingKeyFilter(QObject):
                 if floater.handle_key_event(ev):
                     return True
             if _transform_selected_objects(ev):
+                return True
+            if _nudge_selected_objects(ev):
                 return True
         return False
 
@@ -281,6 +363,40 @@ def _apply_user_transform(mol, angle_deg, flip_h, flip_v, pivot=None):
         a.y = cy + dx * s + dy * c
 
 
+def _point_to_segment_dist_sq(px, py, x1, y1, x2, y2):
+    """Return squared distance from (px, py) to segment (x1, y1)-(x2, y2) and projection t in [0, 1]."""
+    dx, dy = x2 - x1, y2 - y1
+    seg_len_sq = dx * dx + dy * dy
+    if seg_len_sq < 1e-9:
+        return (px - x1) ** 2 + (py - y1) ** 2, 0.0
+    t = ((px - x1) * dx + (py - y1) * dy) / seg_len_sq
+    t = max(0.0, min(1.0, t))
+    proj_x = x1 + t * dx
+    proj_y = y1 + t * dy
+    return (px - proj_x) ** 2 + (py - proj_y) ** 2, t
+
+
+def _find_template_fusion_bond(template):
+    """Find a ring bond on the template suitable for edge-to-edge ring fusion."""
+    tb = getattr(template, "template_bond", None)
+    if tb is not None and tb in getattr(template, "bonds", []):
+        return tb
+    try:
+        rings = template.get_smallest_independent_cycles_e()
+    except Exception:
+        rings = []
+    if not rings:
+        return None
+    ring_bonds = list(rings[0])
+    if not ring_bonds:
+        return None
+    # Prefer a bond where both endpoints have free valency >= 1
+    for b in ring_bonds:
+        if getattr(b.atom1, "free_valency", 0) >= 1 and getattr(b.atom2, "free_valency", 0) >= 1:
+            return b
+    return ring_bonds[0]
+
+
 class FloatingTemplateController:
     """ Manages ghost preview, keyboard rotate/flip, smart snapping, condensation, and placement """
     def __init__(self):
@@ -408,7 +524,174 @@ class FloatingTemplateController:
                     }
                     return t_copy, plan
 
-        # 2. Check standard template_atom snap onto nearby canvas atom
+        # 2. Check subtle bond-edge AND bay-corner ring fusion
+        t_fusion_bond = _find_template_fusion_bond(template)
+        if t_fusion_bond is not None:
+            best_bond = None
+            best_d_sq = (Settings.bond_length * 0.65) ** 2
+            force_outward_dir = None
+
+            # 2a. Check if cursor is near a 2-bond bay/peri vertex (like the top/bottom bridgehead of anthracene)
+            for ca in nearby_atoms:
+                if len(ca.bonds) != 3 or getattr(ca, "free_valency", 0) != 0:
+                    continue
+                # Find the 2 perimeter bonds of this bridgehead vertex (bonds that are NOT shared between 2 rings)
+                mol_obj = getattr(ca, "molecule", None)
+                if mol_obj is None:
+                    continue
+                try:
+                    e_rings = mol_obj.get_smallest_independent_cycles_e()
+                except Exception:
+                    e_rings = []
+                perim_bonds = []
+                for cb in ca.bonds:
+                    ring_membership = sum(1 for r in e_rings if cb in r)
+                    if ring_membership == 1:
+                        perim_bonds.append(cb)
+                if len(perim_bonds) == 2:
+                    # Check that the two outer neighbors also have free_valency >= 1
+                    b1, b2 = perim_bonds[0], perim_bonds[1]
+                    n1 = b1.atom_connected_to(ca)
+                    n2 = b2.atom_connected_to(ca)
+                    if getattr(n1, "free_valency", 0) >= 1 and getattr(n2, "free_valency", 0) >= 1:
+                        # Bisector pointing into the open bay (opposite to the shared internal bond)
+                        internal_bonds = [cb for cb in ca.bonds if cb not in perim_bonds]
+                        if internal_bonds:
+                            n_in = internal_bonds[0].atom_connected_to(ca)
+                            bx, by = ca.x - n_in.x, ca.y - n_in.y
+                            # Trigger bay fusion when cursor is on the open bay side of ca
+                            if (x - ca.x) * bx + (y - ca.y) * by > -0.15 * Settings.bond_length:
+                                best_bond = b1
+                                force_outward_dir = (bx, by)
+                                break
+
+            # 2b. Otherwise check if cursor hovers near the middle of a perimeter bond edge
+            if best_bond is None:
+                nearby_bonds = [
+                    o for o in canvas.objectsInRect([x - snap_r, y - snap_r, x + snap_r, y + snap_r])
+                    if isinstance(o, Bond)
+                    and (getattr(o.atom1, "free_valency", 0) >= 1 or getattr(o.atom2, "free_valency", 0) >= 1)
+                ]
+                for cb in nearby_bonds:
+                    d_sq, t_proj = _point_to_segment_dist_sq(x, y, cb.atom1.x, cb.atom1.y, cb.atom2.x, cb.atom2.y)
+                    if 0.18 <= t_proj <= 0.82 and d_sq < best_d_sq:
+                        best_d_sq = d_sq
+                        best_bond = cb
+
+            if best_bond is not None:
+                c_a1, c_a2 = best_bond.atom1, best_bond.atom2
+                vx, vy = c_a2.x - c_a1.x, c_a2.y - c_a1.y
+
+                if force_outward_dir is not None:
+                    # Outward side relative to c_a1 -> c_a2 has negative cross product with force_outward_dir
+                    fx, fy = force_outward_dir
+                    if vx * fy - vy * fx > 0:
+                        c_a1, c_a2 = c_a2, c_a1
+                        vx, vy = c_a2.x - c_a1.x, c_a2.y - c_a1.y
+                else:
+                    # Determine which side of best_bond is already occupied by an existing ring
+                    mol_obj = getattr(c_a1, "molecule", None)
+                    ring_side_vals = []
+                    if mol_obj is not None:
+                        try:
+                            for r_bonds in mol_obj.get_smallest_independent_cycles_e():
+                                if best_bond in r_bonds:
+                                    r_atoms = mol_obj.edge_subgraph_to_vertex_subgraph(r_bonds)
+                                    r_others = [a for a in r_atoms if a is not c_a1 and a is not c_a2]
+                                    if r_others:
+                                        rmx = sum(a.x for a in r_others) / len(r_others)
+                                        rmy = sum(a.y for a in r_others) / len(r_others)
+                                        ring_side_vals.append(vx * (rmy - c_a1.y) - vy * (rmx - c_a1.x))
+                        except Exception:
+                            pass
+                    cur_side = vx * (y - c_a1.y) - vy * (x - c_a1.x)
+                    if ring_side_vals:
+                        if len(ring_side_vals) >= 2:
+                            # Bond is already shared by 2 rings (internal bond) -> cannot fuse
+                            best_bond = None
+                        else:
+                            occ_side = ring_side_vals[0]
+                            if occ_side * cur_side > 0:
+                                # Cursor is on the occupied ring side -> project outward opposite to occ_side
+                                if occ_side < 0:
+                                    c_a1, c_a2 = c_a2, c_a1
+                                    vx, vy = c_a2.x - c_a1.x, c_a2.y - c_a1.y
+                            elif cur_side > 0:
+                                c_a1, c_a2 = c_a2, c_a1
+                                vx, vy = c_a2.x - c_a1.x, c_a2.y - c_a1.y
+                    elif cur_side > 0:
+                        c_a1, c_a2 = c_a2, c_a1
+                        vx, vy = c_a2.x - c_a1.x, c_a2.y - c_a1.y
+
+            if best_bond is not None:
+                # Use ChemCanvas native Bond transformation so bond lengths match c_a1-c_a2 exactly
+                t_copy = App.template_manager.get_transformed_template(
+                    template, [c_a1.x, c_a1.y, c_a2.x, c_a2.y], "Bond"
+                )
+                t_bond_cp = getattr(t_copy, "template_bond", None)
+                if t_bond_cp is None:
+                    t_bond_cp = _find_template_fusion_bond(t_copy)
+                ta1, ta2 = t_bond_cp.atom1, t_bond_cp.atom2
+                if (ta1.x - c_a2.x) ** 2 + (ta1.y - c_a2.y) ** 2 < (ta1.x - c_a1.x) ** 2 + (ta1.y - c_a1.y) ** 2:
+                    ta1, ta2 = ta2, ta1
+
+                # Mirror across the shared bond if get_transformed_template placed the ring on the inward side
+                t_others = [a for a in t_copy.atoms if a is not ta1 and a is not ta2]
+                if t_others:
+                    tmx = sum(a.x for a in t_others) / len(t_others)
+                    tmy = sum(a.y for a in t_others) / len(t_others)
+                    t_side = vx * (tmy - c_a1.y) - vy * (tmx - c_a1.x)
+                    if t_side > 0:
+                        b_len_sq = vx * vx + vy * vy
+                        if b_len_sq > 1e-9:
+                            ux, uy = vx / (b_len_sq ** 0.5), vy / (b_len_sq ** 0.5)
+                            for a in t_copy.atoms:
+                                dx, dy = a.x - c_a1.x, a.y - c_a1.y
+                                dot = dx * ux + dy * uy
+                                px, py = c_a1.x + dot * ux, c_a1.y + dot * uy
+                                a.x = 2.0 * px - a.x
+                                a.y = 2.0 * py - a.y
+
+                # Detect all overlapping vertices (2 for edge fusion, 3+ for top/bottom bay peri-fusion)
+                target_mol = c_a1.molecule
+                merge_tol_sq = (Settings.bond_length * 0.42) ** 2
+                merge_pairs_idx = [
+                    (t_copy.atoms.index(ta1), c_a1),
+                    (t_copy.atoms.index(ta2), c_a2),
+                ]
+                used_canvas_atoms = {c_a1, c_a2}
+                if target_mol is not None:
+                    for idx_t, ta in enumerate(t_copy.atoms):
+                        if ta is ta1 or ta is ta2:
+                            continue
+                        best_ca = None
+                        best_ca_d = merge_tol_sq
+                        for ca in target_mol.atoms:
+                            if ca in used_canvas_atoms:
+                                continue
+                            d2 = (ta.x - ca.x) ** 2 + (ta.y - ca.y) ** 2
+                            if d2 < best_ca_d:
+                                best_ca_d = d2
+                                best_ca = ca
+                        if best_ca is not None:
+                            used_canvas_atoms.add(best_ca)
+                            merge_pairs_idx.append((idx_t, best_ca))
+
+                mid_x = (c_a1.x + c_a2.x) / 2.0
+                mid_y = (c_a1.y + c_a2.y) / 2.0
+                plan = {
+                    "mode": "fuse_bond",
+                    "c_bond": best_bond,
+                    "c_a1": c_a1,
+                    "c_a2": c_a2,
+                    "merge_pairs_idx": merge_pairs_idx,
+                    "mol": t_copy,
+                    "snap_pos": (mid_x, mid_y),
+                    "snap_edge": ((c_a1.x, c_a1.y), (c_a2.x, c_a2.y)),
+                }
+                return t_copy, plan
+
+        # 3. Check standard template_atom snap onto nearby canvas atom
         if nearby_atoms and getattr(template, "template_atom", None):
             c_atom = nearby_atoms[0]
             if c_atom.free_valency >= template.template_atom.occupied_valency:
@@ -490,12 +773,20 @@ class FloatingTemplateController:
         if plan["snap_pos"]:
             sx, sy = plan["snap_pos"]
             ring_path = QPainterPath()
-            ring_path.addEllipse(QRectF(sx - 8, sy - 8, 16, 16))
-            self.snap_ring_item = canvas.addPath(ring_path, color=(16, 175, 80, 230), width=2.2, style=Qt.PenStyle.SolidLine)
+            if plan.get("snap_edge"):
+                (ex1, ey1), (ex2, ey2) = plan["snap_edge"]
+                ring_path.moveTo(ex1, ey1)
+                ring_path.lineTo(ex2, ey2)
+                ring_path.addEllipse(QRectF(sx - 4.5, sy - 4.5, 9, 9))
+            else:
+                ring_path.addEllipse(QRectF(sx - 8, sy - 8, 16, 16))
+            self.snap_ring_item = canvas.addPath(ring_path, color=(16, 175, 80, 230), width=2.4, style=Qt.PenStyle.SolidLine)
             self.snap_ring_item.setZValue(10000)
             if App.window:
                 if plan["mode"] == "condense":
                     App.window.showStatus(f"Snap ready{xf_tag}: Click/drop to {plan['label']} | Keys: R/L rotate, H/V flip")
+                elif plan["mode"] == "fuse_bond":
+                    App.window.showStatus(f"Edge snap ready{xf_tag}: Click/drop to fuse ring along bond")
                 else:
                     App.window.showStatus(f"Snap ready{xf_tag}: Click/drop to attach | Keys: R/L rotate, H/V flip")
         elif App.window:
@@ -545,12 +836,41 @@ class FloatingTemplateController:
                 t_leave._update_hydrogens()
 
             target_mol.handle_overlap()
+            # Recompute automatic double-bond side so double bonds sit cleanly inside the fused rings
+            for b in target_mol.bonds:
+                if getattr(b, "order", 1) >= 2:
+                    b.auto_second_line_side = True
+                    b.second_line_side = None
+                    b.mark_dirty()
             draw_recursively(target_mol)
             canvas.save_state_to_undo_stack(f"Condense fragment ({plan['label']})")
             if App.window:
                 App.window.showStatus(f"Condensed fragment: {plan['label']}")
             return True
 
+        if mode == "fuse_bond":
+            c_a1 = plan["c_a1"]
+            target_mol = c_a1.molecule
+            merge_pairs = [(t.atoms[idx], ca) for idx, ca in plan["merge_pairs_idx"]]
+            t_to_c = {ta: ca for ta, ca in merge_pairs}
+
+            # Remove any template bonds whose endpoints both map onto existing canvas atoms
+            for sb in list(t.bonds):
+                if sb.atom1 in t_to_c and sb.atom2 in t_to_c:
+                    sb.disconnect_atoms()
+                    t.remove_bond(sb)
+
+            # Merge all shared vertices (2 for linear/angular fusion, 3+ for peri-fusion)
+            for ta, ca in merge_pairs:
+                if ta in t.atoms:
+                    ca.eat_atom(ta)
+
+            target_mol.handle_overlap()
+            draw_recursively(target_mol)
+            canvas.save_state_to_undo_stack("Fuse ring along bond")
+            if App.window:
+                App.window.showStatus("Fused ring along bond")
+            return True
         if mode == "merge_atom":
             c_atom = plan["c_atom"]
             c_atom.eat_atom(t.template_atom)

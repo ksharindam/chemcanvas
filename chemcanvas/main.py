@@ -36,7 +36,11 @@ from template_manager import (TemplateManager, find_template_icon,
     TemplateChooserDialog, TemplateManagerDialog, TemplateSearchWidget)
 from fileformat_smiles import Smiles
 from rulers import PageRuler, RulerCornerWidget
-from hydrogen_tools import apply_hydrogen_display_mode
+from hydrogen_tools import (
+    apply_hydrogen_display_mode,
+    apply_aromaticity_display_mode,
+    get_selected_molecules,
+)
 from edit_tools import (
     edit_cut, edit_copy, edit_paste, edit_duplicate,
     edit_delete, edit_select_all, edit_invert_selection, edit_deselect_all,
@@ -82,6 +86,8 @@ class Window(QMainWindow, Ui_MainWindow):
         curr_dir = self.settings.value("WorkingDir", "")
         self.recent_files = self.settings.value("RecentFiles", None) or []
         Settings.show_carbon = self.settings.value("ShowCarbon", "Terminal")
+        Settings.show_hydrogen = self.settings.value("ShowHydrogen", "None")
+        Settings.show_aromaticity = self.settings.value("ShowAromaticity", "false") == "true"
         # load global Settings
         self.loadSettings()
         # init some variables
@@ -129,9 +135,20 @@ class Window(QMainWindow, Ui_MainWindow):
             if action.text()==Settings.show_carbon:
                 action.setChecked(True)
         self.showCarbonActionGroup.triggered.connect(self.onShowCarbonModeChange)
-        self.actionShowAllHydrogens.triggered.connect(lambda: apply_hydrogen_display_mode(App.canvas, "Show All"))
-        self.actionShowPolarHydrogens.triggered.connect(lambda: apply_hydrogen_display_mode(App.canvas, "Show Polar"))
-        self.actionHideHydrogens.triggered.connect(lambda: apply_hydrogen_display_mode(App.canvas, "Hide Hydrogens"))
+
+        # Uniform Show Hydrogen radio group (None / Polar / All)
+        self.showHydrogenActionGroup = QActionGroup(self)
+        self.showHydrogenActionGroup.addAction(self.actionHydrogenNone)
+        self.showHydrogenActionGroup.addAction(self.actionHydrogenPolar)
+        self.showHydrogenActionGroup.addAction(self.actionHydrogenAll)
+        for action in self.showHydrogenActionGroup.actions():
+            if action.text() == Settings.show_hydrogen:
+                action.setChecked(True)
+        self.showHydrogenActionGroup.triggered.connect(self.onShowHydrogenModeChange)
+
+        # Reversible Show Aromaticity toggle
+        self.actionShowAromaticity.setChecked(Settings.show_aromaticity)
+        self.actionShowAromaticity.toggled.connect(self.onShowAromaticityToggle)
 
         self.toolBar.setIconSize(QSize(22,22))
         # add main actions
@@ -1133,12 +1150,36 @@ class Window(QMainWindow, Ui_MainWindow):
 
 
     def onShowCarbonModeChange(self, action):
-        App.canvas.show_carbon = action.text()
-        objects = get_objs_with_all_children(App.canvas.objects)
-        [o.update_visibility() for o in objects if o.class_name=="Atom"]
-        objs = sorted(objects, key=lambda x : x.redraw_priority)
-        [o.draw() for o in objs]
-        self.settings.setValue("ShowCarbon", App.canvas.show_carbon)
+        # Update active default for future molecules and apply to selected molecules only
+        mode = action.text()
+        Settings.show_carbon = mode
+        App.canvas.show_carbon = mode
+        self.settings.setValue("ShowCarbon", mode)
+        selected_mols = get_selected_molecules(App.canvas)
+        if selected_mols:
+            for mol in selected_mols:
+                mol.show_carbon = mode
+                for atom in mol.atoms:
+                    atom.update_visibility()
+            objects = get_objs_with_all_children(selected_mols)
+            objs = sorted(objects, key=lambda x: x.redraw_priority)
+            [o.draw() for o in objs]
+            App.canvas.save_state_to_undo_stack(f"Show Carbon: {mode}")
+
+    def onShowHydrogenModeChange(self, action):
+        # Update active default for future molecules and apply to selected molecules only
+        mode = action.text()
+        Settings.show_hydrogen = mode
+        App.canvas.show_hydrogen = mode
+        self.settings.setValue("ShowHydrogen", mode)
+        apply_hydrogen_display_mode(App.canvas, mode, selected_only=True)
+
+    def onShowAromaticityToggle(self, checked):
+        # Update active default for future molecules and toggle aromaticity on selected molecules
+        Settings.show_aromaticity = bool(checked)
+        App.canvas.show_aromaticity = bool(checked)
+        self.settings.setValue("ShowAromaticity", "true" if checked else "false")
+        apply_aromaticity_display_mode(App.canvas, checked, selected_only=True)
 
     def showStatus(self, msg):
         self.statusbar.showMessage(msg)
@@ -1316,6 +1357,8 @@ class CanvasTab(QGraphicsView):
         self.canvas.update_page_grid_settings()
         self.canvas.setupPages(*Settings.new_page_size, 1)
         self.canvas.show_carbon = Settings.show_carbon
+        self.canvas.show_hydrogen = Settings.show_hydrogen
+        self.canvas.show_aromaticity = Settings.show_aromaticity
         self.canvas.currentPageChanged.connect(App.window.updatePageIndicator)
         # without accepting dragMoveEvent dropEvent does not occur
         self.dragMoveEvent = self.dragEnterEvent # use same function for both event

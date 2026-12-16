@@ -146,18 +146,18 @@
      <addaction name="actionShowTerminal"/>
      <addaction name="actionShowAll"/>
     </widget>
-    <widget class="QMenu" name="menuShow_Hydrogens">
+    <widget class="QMenu" name="menuShow_Hydrogen">
      <property name="title">
-      <string>Show Hydrogens</string>
+      <string>Show Hydrogen</string>
      </property>
-     <addaction name="actionShowAllHydrogens"/>
-     <addaction name="actionShowPolarHydrogens"/>
-     <addaction name="separator"/>
-     <addaction name="actionHideHydrogens"/>
+     <addaction name="actionHydrogenNone"/>
+     <addaction name="actionHydrogenPolar"/>
+     <addaction name="actionHydrogenAll"/>
     </widget>
     <addaction name="actionDrawingSettings"/>
     <addaction name="menuShow_Carbon"/>
-    <addaction name="menuShow_Hydrogens"/>
+    <addaction name="menuShow_Hydrogen"/>
+    <addaction name="actionShowAromaticity"/>
     <addaction name="actionAutosaveSettings"/>
    </widget>
    <widget class="QMenu" name="menuView">
@@ -503,19 +503,36 @@
     <string>Ctrl+Shift+A</string>
    </property>
   </action>
-  <action name="actionShowAllHydrogens">
+  <action name="actionHydrogenNone">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
    <property name="text">
-    <string>Show All</string>
+    <string>None</string>
    </property>
   </action>
-  <action name="actionShowPolarHydrogens">
+  <action name="actionHydrogenPolar">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
    <property name="text">
-    <string>Show Polar</string>
+    <string>Polar</string>
    </property>
   </action>
-  <action name="actionHideHydrogens">
+  <action name="actionHydrogenAll">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
    <property name="text">
-    <string>Hide Hydrogens</string>
+    <string>All</string>
+   </property>
+  </action>
+  <action name="actionShowAromaticity">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Show Aromaticity</string>
    </property>
   </action>
   <action name="actionShowRulers">
