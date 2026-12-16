@@ -453,7 +453,7 @@ class MoveTool(SelectTool):
 
 
     def on_key_press(self, key, text):
-        if key in (16777216, getattr(Qt, 'Key_Escape', 16777216), getattr(getattr(Qt, 'Key', None), 'Key_Escape', 16777216)):
+        if key in ('Escape', 'Esc', 16777216):
             if getattr(self, 'dragging', False):
                 self.dragging = False
             _activate_select_move_tool()
