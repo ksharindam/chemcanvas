@@ -385,16 +385,15 @@ def _find_template_fusion_bond(template):
         rings = template.get_smallest_independent_cycles_e()
     except Exception:
         rings = []
-    if not rings:
+    rings_list = [list(r) for r in rings if r]
+    if not rings_list:
         return None
-    ring_bonds = list(rings[0])
-    if not ring_bonds:
-        return None
-    # Prefer a bond where both endpoints have free valency >= 1
-    for b in ring_bonds:
-        if getattr(b.atom1, "free_valency", 0) >= 1 and getattr(b.atom2, "free_valency", 0) >= 1:
-            return b
-    return ring_bonds[0]
+    # Prefer a ring bond where both endpoints have free valency >= 1
+    for ring_bonds in rings_list:
+        for b in ring_bonds:
+            if getattr(b.atom1, "free_valency", 0) >= 1 and getattr(b.atom2, "free_valency", 0) >= 1:
+                return b
+    return rings_list[0][0]
 
 
 class FloatingTemplateController:
