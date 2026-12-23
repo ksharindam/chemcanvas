@@ -507,8 +507,9 @@ class Ccdx(FileFormat):
 
     def createBondNode(self, bond, parent):
         elm = parent.ownerDocument.createElement("bond")
-        if bond.type!="single":
-            elm.setAttribute("type", self.ccdx_bond_types[bond.type])
+        btype = "hashed_wedge" if bond.type == "hashed_hashed" else bond.type
+        if btype != "single":
+            elm.setAttribute("type", self.ccdx_bond_types[btype])
         elm.setAttribute("atoms", " ".join([self.getID(atom) for atom in bond.atoms]))
         if not bond.auto_second_line_side:
             side = {1:"L", 0:"M", -1:"R"}.get(bond.second_line_side)

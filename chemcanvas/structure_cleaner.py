@@ -724,7 +724,7 @@ def _clean_pure_python(mol, bond_len):
         for i in range(len(heavy_atoms)):
             for j in range(i + 1, len(heavy_atoms)):
                 a1, a2 = heavy_atoms[i], heavy_atoms[j]
-                if a2 in adj[a1]:
+                if a2 in adj[a1] or a1 not in pos or a2 not in pos:
                     continue
                 d = hypot(pos[a2][0] - pos[a1][0], pos[a2][1] - pos[a1][1])
                 if d < min_d:
@@ -841,10 +841,12 @@ def _clean_pure_python(mol, bond_len):
             cur_type = getattr(sb, 'type', None)
             if isinstance(cur_type, str):
                 low = cur_type.lower()
-                if 'wedge' in low:
-                    sb.type = cur_type.replace('wedge', 'hashed').replace('Wedge', 'Hash')
+                if low == 'hashed_wedge' or ('hashed' in low and 'wedge' in low):
+                    sb.type = 'wedge'
+                elif 'wedge' in low:
+                    sb.type = 'hashed_wedge'
                 elif 'hashed' in low:
-                    sb.type = cur_type.replace('hashed', 'wedge').replace('Hash', 'Wedge')
+                    sb.type = 'wedge'
 
     ncx = sum(pos[a][0] for a in all_atoms) / len(all_atoms)
     ncy = sum(pos[a][1] for a in all_atoms) / len(all_atoms)
@@ -855,26 +857,203 @@ def _clean_pure_python(mol, bond_len):
     return True
 
 
+class _SubMolProxy:
+    """Lightweight wrapper over a selected subset of atoms/bonds for partial-structure cleanup."""
+    def __init__(self, atoms, bonds):
+        self.atoms = list(atoms)
+        self.bonds = list(bonds)
+
+
+def _get_selected_scope_by_molecule(canvas):
+    """Return list of (mol, selected_atoms_set_or_None) for targeted cleanup."""
+    selected_objs = list(getattr(canvas, 'selected_objs', []))
+    if not selected_objs:
+        return [(m, None) for m in _get_target_molecules(canvas)]
+
+    mol_order = []
+    mol_map = {}
+    full_mols = set()
+    sel_atoms = {}
+
+    for obj in selected_objs:
+        if isinstance(obj, Molecule):
+            if id(obj) not in mol_map:
+                mol_map[id(obj)] = obj
+                mol_order.append(obj)
+            full_mols.add(id(obj))
+        elif isinstance(obj, Atom):
+            m = getattr(obj, 'molecule', None)
+            if isinstance(m, Molecule):
+                if id(m) not in mol_map:
+                    mol_map[id(m)] = m
+                    mol_order.append(m)
+                sel_atoms.setdefault(id(m), set()).add(obj)
+        elif isinstance(obj, Bond):
+            m = getattr(obj, 'molecule', None)
+            if isinstance(m, Molecule):
+                if id(m) not in mol_map:
+                    mol_map[id(m)] = m
+                    mol_order.append(m)
+                s = sel_atoms.setdefault(id(m), set())
+                s.add(obj.atom1)
+                s.add(obj.atom2)
+
+    result = []
+    for m in mol_order:
+        mid = id(m)
+        if mid in full_mols:
+            result.append((m, None))
+            continue
+        chosen = set(sel_atoms.get(mid, ()))
+        # Include any explicit H attached exclusively to chosen atoms
+        for a in list(m.atoms):
+            if getattr(a, 'symbol', '') == 'H' and a not in chosen:
+                nbs = list(getattr(a, 'neighbors', []))
+                if nbs and all(n in chosen for n in nbs):
+                    chosen.add(a)
+        if len(chosen) >= len(m.atoms) or len(chosen) < 2:
+            result.append((m, None))
+        else:
+            result.append((m, chosen))
+    return result
+
+
+def _clean_single_partial_component(mol, comp_set, bond_len):
+    """Clean one connected selected component while keeping unselected atoms fixed and anchored."""
+    bridge_bonds = []
+    anchor_atoms = []
+    for b in mol.bonds:
+        in1 = b.atom1 in comp_set
+        in2 = b.atom2 in comp_set
+        if in1 ^ in2:
+            bridge_bonds.append(b)
+            anc = b.atom2 if in1 else b.atom1
+            if anc not in anchor_atoms:
+                anchor_atoms.append(anc)
+
+    sub_atoms = list(comp_set) + anchor_atoms
+    sub_set = set(sub_atoms)
+    sub_bonds = [b for b in mol.bonds if b.atom1 in sub_set and b.atom2 in sub_set]
+
+    saved_coords = {a: (a.x, a.y) for a in mol.atoms}
+    anchor_old = {anc: (anc.x, anc.y) for anc in anchor_atoms}
+    bridge_vecs = []
+    for b in bridge_bonds:
+        anc = b.atom2 if b.atom1 in comp_set else b.atom1
+        sel_nb = b.atom1 if b.atom1 in comp_set else b.atom2
+        dx, dy = saved_coords[sel_nb][0] - saved_coords[anc][0], saved_coords[sel_nb][1] - saved_coords[anc][1]
+        if hypot(dx, dy) > 1e-6:
+            bridge_vecs.append((anc, sel_nb, atan2(dy, dx)))
+
+    proxy = _SubMolProxy(sub_atoms, sub_bonds)
+    ok = _clean_with_rdkit(proxy, bond_len) or _clean_pure_python(proxy, bond_len)
+    if not ok:
+        for a, (ox, oy) in saved_coords.items():
+            a.x, a.y = ox, oy
+        return False
+
+    if len(anchor_atoms) == 1 and bridge_vecs:
+        anc, sel_nb, orig_ang = bridge_vecs[0]
+        cur_ang = atan2(sel_nb.y - anc.y, sel_nb.x - anc.x)
+        rot = orig_ang - cur_ang
+        cr, sr = cos(rot), sin(rot)
+        ax, ay = anc.x, anc.y
+        for a in sub_atoms:
+            rx, ry = a.x - ax, a.y - ay
+            a.x = ax + rx * cr - ry * sr
+            a.y = ay + rx * sr + ry * cr
+        ox, oy = anchor_old[anc]
+        tx, ty = ox - anc.x, oy - anc.y
+        for a in sub_atoms:
+            a.x += tx
+            a.y += ty
+    elif len(anchor_atoms) >= 2:
+        n_anc = len(anchor_atoms)
+        cx_new = sum(a.x for a in anchor_atoms) / n_anc
+        cy_new = sum(a.y for a in anchor_atoms) / n_anc
+        cx_old = sum(anchor_old[a][0] for a in anchor_atoms) / n_anc
+        cy_old = sum(anchor_old[a][1] for a in anchor_atoms) / n_anc
+        num = 0.0
+        den = 0.0
+        for a in anchor_atoms:
+            nx, ny = a.x - cx_new, a.y - cy_new
+            ox, oy = anchor_old[a][0] - cx_old, anchor_old[a][1] - cy_old
+            num += nx * oy - ny * ox
+            den += nx * ox + ny * oy
+        rot = atan2(num, den) if hypot(num, den) > 1e-6 else 0.0
+        cr, sr = cos(rot), sin(rot)
+        for a in sub_atoms:
+            rx, ry = a.x - cx_new, a.y - cy_new
+            a.x = cx_old + rx * cr - ry * sr
+            a.y = cy_old + rx * sr + ry * cr
+
+    for a, (ox, oy) in saved_coords.items():
+        if a not in comp_set:
+            a.x, a.y = ox, oy
+
+    for b in sub_bonds:
+        if getattr(b, "order", 1) >= 2:
+            b.auto_second_line_side = True
+            b.second_line_side = None
+            b.mark_dirty()
+    return True
+
+def _clean_partial_selection(mol, selected_atoms, bond_len):
+    """Split selected_atoms into connected components and clean each independently."""
+    selected_set = set(selected_atoms)
+    adj_sel = {a: [] for a in selected_set}
+    for b in mol.bonds:
+        if b.atom1 in selected_set and b.atom2 in selected_set:
+            adj_sel[b.atom1].append(b.atom2)
+            adj_sel[b.atom2].append(b.atom1)
+
+    visited = set()
+    components = []
+    for a in selected_atoms:
+        if a in selected_set and a not in visited:
+            comp = set()
+            q = deque([a])
+            visited.add(a)
+            while q:
+                u = q.popleft()
+                comp.add(u)
+                for v in adj_sel[u]:
+                    if v not in visited:
+                        visited.add(v)
+                        q.append(v)
+            if len(comp) >= 2:
+                components.append(comp)
+
+    any_ok = False
+    for comp in components:
+        if _clean_single_partial_component(mol, comp, bond_len):
+            any_ok = True
+    return any_ok
+
+
 def clean_selected_structures():
     canvas = App.canvas
     if not canvas:
         return
-    mols = _get_target_molecules(canvas)
-    if not mols:
+    targets = _get_selected_scope_by_molecule(canvas)
+    if not targets:
         if App.window:
             App.window.showStatus("No structure found to clean")
         return
     bond_len = Settings.bond_length
     cleaned_count = 0
-    for mol in mols:
-        ok = _clean_with_rdkit(mol, bond_len) or _clean_pure_python(mol, bond_len)
+    for mol, selected_set in targets:
+        if selected_set is not None:
+            ok = _clean_partial_selection(mol, selected_set, bond_len)
+        else:
+            ok = _clean_with_rdkit(mol, bond_len) or _clean_pure_python(mol, bond_len)
+            if ok:
+                for b in mol.bonds:
+                    if getattr(b, "order", 1) >= 2:
+                        b.auto_second_line_side = True
+                        b.second_line_side = None
+                        b.mark_dirty()
         if ok:
-            mol.handle_overlap()
-            for b in mol.bonds:
-                if getattr(b, "order", 1) >= 2:
-                    b.auto_second_line_side = True
-                    b.second_line_side = None
-                    b.mark_dirty()
             draw_recursively(mol)
             cleaned_count += 1
     if cleaned_count:
