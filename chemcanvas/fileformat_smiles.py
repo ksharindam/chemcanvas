@@ -58,6 +58,7 @@ class Smiles(FileFormat):
             return doc
 
     def read_string(self, text):
+        self.reset_status()
         mol = self.get_molecule(text)# newline and whitespaces are handled here
         if not mol:
             return
@@ -65,13 +66,38 @@ class Smiles(FileFormat):
         doc = Document()
         page = doc.add_new_page()
         page.objects.append(mol)
-        self.status = "ok"
+        if self.status != "warning":
+            self.status = "ok"
         return doc
 
+    def _sanitize_smiles(self, text):
+        text = "".join(text.split())
+        open_indices = []
+        remove_indices = set()
+        in_bracket = False
+        for i, ch in enumerate(text):
+            if ch == '[':
+                in_bracket = True
+            elif ch == ']':
+                in_bracket = False
+            elif not in_bracket:
+                if ch == '(':
+                    open_indices.append(i)
+                elif ch == ')':
+                    if open_indices:
+                        open_indices.pop()
+                    else:
+                        remove_indices.add(i)
+        remove_indices.update(open_indices)
+        if remove_indices:
+            text = "".join(ch for i, ch in enumerate(text) if i not in remove_indices)
+        return text
+
     def get_molecule(self, text):
-        text = "".join( text.split())
+        text = self._sanitize_smiles(text)
         if not text:
-            self.message = "smiles text is empty"
+            self.status = "failed"
+            self.message = "SMILES text is empty!"
             return
         mol = Molecule()
         is_text = re.compile("^[A-Z][a-z]?$")
@@ -138,9 +164,18 @@ class Smiles(FileFormat):
             elif c == '(':
                 bracket_openings.append( last_atom)
             elif c == ')':
-                last_atom = bracket_openings.pop(-1)
+                if bracket_openings:
+                    last_atom = bracket_openings.pop(-1)
+                else:
+                    self.status = "warning"
+                    self.message = "Ignored unmatched ')' in SMILES."
+
+        if bracket_openings:
+            self.status = "warning"
+            self.message = "Ignored unclosed '(' in SMILES."
 
         if len(mol.vertices) == 0:
+            self.status = "failed"
             self.message = "No atom found!"
             return
         ## FINISH

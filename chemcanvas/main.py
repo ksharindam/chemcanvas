@@ -124,6 +124,9 @@ class Window(QMainWindow, Ui_MainWindow):
         self.statusbar.addPermanentWidget(self.zoomLabel)
         # add page indicator
         self.pageIndicator = QLabel("", self)
+        self.pageIndicator.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.pageIndicator.setToolTip("Page Setup")
+        self.pageIndicator.mousePressEvent = lambda ev: self.pageSetup() if ev.button() == Qt.MouseButton.LeftButton else None
         self.statusbar.addPermanentWidget(self.pageIndicator)
 
         # menu actions
@@ -1095,7 +1098,12 @@ class Window(QMainWindow, Ui_MainWindow):
         try:
             reader = Smiles()
             doc = reader.read_string(text)
-            if not doc:
+            if reader.status=="failed":
+                self.showError("Failed to read SMILES !", reader.message)
+                return
+            elif reader.status=="warning":
+                self.showStatus(reader.message)
+            if not doc or not doc.pages[0].objects:
                 return
             mol = doc.pages[0].objects[0]
             App.canvas.addObject(mol)
