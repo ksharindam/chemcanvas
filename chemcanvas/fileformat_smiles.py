@@ -420,7 +420,7 @@ class Smiles(FileFormat):
                 e2 = end2.get_edge_leading_to( inside2)
                 self._stereo_bonds_to_others[ e1] = self._stereo_bonds_to_others.get( e1, []) + [(e2, st)]
                 self._stereo_bonds_to_others[ e2] = self._stereo_bonds_to_others.get( e2, []) + [(e1, st)]
-            elif isinstance( st, stereochemistry.tetrahedral_stereochemistry):
+            elif st.type == StereoChemistry.TETRAHEDRAL:
                 self._stereo_centers[st.center] = st
             else:
                 pass # we cannot handle this
