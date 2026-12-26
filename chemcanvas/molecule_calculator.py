@@ -264,6 +264,43 @@ def _count_rotatable_bonds_fixed(mol):
     return rot_count
 
 
+def _intramolecular_hbond_correction(mol, adj, bond_order_sum):
+    """Correction (+0.50 per motif, max +1.50) for vicinal 1,2-diol and
+    alpha-hydroxy/amino-carbonyl internal H-bonding motifs (XLogP3-style)."""
+    oh_or_nh_carbons = set()
+    carbonyl_carbons = set()
+
+    for b in mol.bonds:
+        if int(getattr(b, 'order', 1)) == 2:
+            s1 = getattr(b.atom1, 'symbol', '')
+            s2 = getattr(b.atom2, 'symbol', '')
+            if s1 == 'C' and s2 in ('O', 'N'):
+                carbonyl_carbons.add(b.atom1)
+            elif s2 == 'C' and s1 in ('O', 'N'):
+                carbonyl_carbons.add(b.atom2)
+
+    for a in mol.atoms:
+        sym = getattr(a, 'symbol', '')
+        if sym in ('O', 'N') and len(adj.get(a, [])) == 1:
+            nb = adj[a][0]
+            if getattr(nb, 'symbol', '') == 'C' and nb not in carbonyl_carbons:
+                if bond_order_sum[a] == 1:
+                    oh_or_nh_carbons.add(nb)
+
+    motifs = 0
+    seen_pairs = set()
+    for c1 in oh_or_nh_carbons:
+        for c2 in adj.get(c1, []):
+            pair = (min(id(c1), id(c2)), max(id(c1), id(c2)))
+            if pair in seen_pairs:
+                continue
+            if c2 in oh_or_nh_carbons or c2 in carbonyl_carbons:
+                seen_pairs.add(pair)
+                motifs += 1
+
+    return 0.50 * min(motifs, 3)
+
+
 def compute_molecule_properties(mol):
     counts = defaultdict(int)
     net_charge = 0
@@ -404,8 +441,9 @@ def compute_molecule_properties(mol):
                 comp_parts.append(f"{el}({pct:.2f}%)")
 
     rm = _build_rdkit_mol(mol)
+    hbond_corr = _intramolecular_hbond_correction(mol, adj, bond_order_sum)
     if rm is not None:
-        clogp = Crippen.MolLogP(rm)
+        clogp = Crippen.MolLogP(rm) + hbond_corr
         tpsa = rdMolDescriptors.CalcTPSA(rm)
         hbd = rdMolDescriptors.CalcNumHBD(rm)
         hba = rdMolDescriptors.CalcNumHBA(rm)
@@ -420,7 +458,7 @@ def compute_molecule_properties(mol):
         o_cnt = counts.get('O', 0)
         s_cnt = counts.get('S', 0)
         tpsa = 20.23 * o_cnt + 23.79 * n_cnt
-        clogp = 0.45 * c_cnt - 0.85 * o_cnt - 0.95 * n_cnt + 0.65 * (counts.get('Cl', 0) + counts.get('Br', 0)) + 0.35 * s_cnt
+        clogp = 0.45 * c_cnt - 0.85 * o_cnt - 0.95 * n_cnt + 0.65 * (counts.get('Cl', 0) + counts.get('Br', 0)) + 0.35 * s_cnt + hbond_corr
         # Count donor heavy atoms (N, O, S bearing at least 1 explicit or implicit H) per Lipinski/PubChem
         hbd_atoms = 0
         for a in mol.atoms:
