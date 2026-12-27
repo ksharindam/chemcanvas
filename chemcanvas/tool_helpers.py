@@ -57,6 +57,8 @@ def scale_objs(objs, scale):
 
 
 
+
+
 def find_least_crowded_place_around_atom(atom, distance=10):
     atms = atom.neighbors
     if not atms:# single atom molecule

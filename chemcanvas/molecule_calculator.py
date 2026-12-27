@@ -1,16 +1,16 @@
-from property_info_helper import get_property_info_text
 # -*- coding: utf-8 -*-
 # standard chemical drawing conventions-calibrated Tools -> Calculate submenu for ChemCanvas
 # Calibrated against standard chemical drawing conventions standard atomic weights & additive bond/group increments
-from math import sqrt
 from collections import defaultdict
+from math import sqrt
+
+from property_info_helper import get_property_info_text
 
 try:
     from PyQt6.QtWidgets import (
         QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QPushButton,
         QCheckBox, QScrollArea, QWidget, QLabel, QApplication
     )
-    from PyQt6.QtCore import Qt
     _IS_QT6 = True
 except ImportError:
     try:
@@ -18,14 +18,12 @@ except ImportError:
             QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QPushButton,
             QCheckBox, QScrollArea, QWidget, QLabel, QApplication
         )
-        from PyQt5.QtCore import Qt
         _IS_QT6 = False
     except ImportError:
         from PySide6.QtWidgets import (
             QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QPushButton,
             QCheckBox, QScrollArea, QWidget, QLabel, QApplication
         )
-        from PySide6.QtCore import Qt
         _IS_QT6 = True
 
 from app_data import App, Settings
@@ -45,7 +43,7 @@ except Exception:
     HAS_RDKIT = False
 
 # Periodic table data calibrated to standard chemical drawing conventions standard atomic weights & additive increments:
-# symbol -> (atomic_num, standard chemical drawing conventions_atomic_weight, monoisotopic_mass, nominal_mass, valence, atomic_mv, atomic_mr, atomic_parachor)
+# symbol -> (atomic_num, atomic_weight, monoisotopic_mass, nominal_mass, valence, atomic_mv, atomic_mr, atomic_parachor)
 PTABLE = {
     'H':  (1,   1.00794,  1.007825032,   1,  1,  3.15,  1.028,  15.5),
     'D':  (1,   2.01410,  2.014101778,   2,  1,  3.15,  1.028,  15.5),
@@ -56,13 +54,33 @@ PTABLE = {
     'F':  (9,   18.9984,  18.998403163,  19, 1,  9.5,   0.81,   25.0),
     'Na': (11,  22.9898,  22.98976928,   23, 1,  14.0,  1.50,   35.0),
     'Mg': (12,  24.3050,  23.98504170,   24, 2,  14.0,  2.50,   40.0),
+    'Al': (13,  26.9815,  26.9815385,    27, 3,  15.0,  5.50,   45.0),
     'Si': (14,  28.0855,  27.976926535,  28, 4,  21.0,  7.40,   31.0),
     'P':  (15,  30.9738,  30.973761998,  31, 3,  18.5,  6.50,   40.5),
     'S':  (16,  32.065,   31.972071174,  32, 2,  16.5,  7.69,   49.1),
     'Cl': (17,  35.453,   34.968852682,  35, 1,  19.5,  5.844,  55.2),
     'K':  (19,  39.0983,  38.96370649,   39, 1,  22.0,  2.50,   45.0),
+    'Ca': (20,  40.078,   39.9625906,    40, 2,  16.0,  4.70,   50.0),
+    'Cr': (24,  51.9961,  51.9405062,    52, 3,  11.5,  4.50,   30.0),
+    'Mn': (25,  54.9380,  54.9380439,    55, 2,  11.5,  4.50,   30.0),
+    'Fe': (26,  55.845,   55.9349363,    56, 2,  11.0,  4.50,   30.0),
+    'Co': (27,  58.9332,  58.9331943,    59, 2,  11.0,  4.50,   30.0),
+    'Ni': (28,  58.6934,  57.9353424,    58, 2,  11.0,  4.60,   31.0),
+    'Cu': (29,  63.546,   62.9295975,    63, 2,  11.0,  4.80,   32.0),
+    'Zn': (30,  65.38,    63.9291422,    64, 2,  11.5,  4.60,   33.0),
     'Br': (35,  79.904,   78.9183376,    79, 1,  23.5,  8.741,  68.8),
-    'I':  (53,  126.9045, 126.9044719,   127,1,  29.5,  13.954, 90.0),
+    'Pd': (46,  106.42,   105.903486,    106, 2, 11.5,  5.20,   34.0),
+    'Ag': (47,  107.8682, 106.9050916,   107, 1, 10.3,  4.90,   33.0),
+    'I':  (53,  126.9045, 126.9044719,   127, 1, 29.5,  13.954, 90.0),
+    'Au': (79,  196.9666, 196.9665687,   197, 3, 10.5,  5.50,   35.0),
+    'Hg': (80,  200.592,  201.9706430,   202, 2, 14.8,  5.80,   42.0),
+    'Pb': (82,  207.2,    207.9766525,   208, 2, 18.0,  7.50,   55.0),
+}
+
+METAL_SYMBOLS = {
+    'Li', 'Be', 'Na', 'Mg', 'Al', 'K', 'Ca', 'Sc', 'Ti', 'V', 'Cr', 'Mn',
+    'Fe', 'Co', 'Ni', 'Cu', 'Zn', 'Ga', 'Rb', 'Sr', 'Pd', 'Ag', 'Cd', 'In',
+    'Sn', 'Sb', 'Cs', 'Ba', 'Pt', 'Au', 'Hg', 'Pb', 'Bi',
 }
 
 GROUP_FORMULAS = {
@@ -118,7 +136,7 @@ ALL_PROPERTY_KEYS = [
     ("[M+H]-", "[M+H]-"),
     ("[M-H]+", "[M-H]+"),
     ("[M-H]-", "[M-H]-"),
-    ("cLogP", "LogP (Crippen)"),
+    ("cLogP", "LogP (Crippen / RDKit)"),
     ("TPSA", "Topological PSA (TPSA)"),
     ("HBD / HBA", "H-Bond Donors / Acceptors"),
     ("Rotatable Bonds", "Rotatable Bonds"),
@@ -127,10 +145,21 @@ ALL_PROPERTY_KEYS = [
 DEFAULT_SELECTED = {
     "Molecular Formula", "Formula Weight", "Composition",
     "Monoisotopic Mass", "Nominal Mass", "RDBE",
-    "Molar Refractivity", "Molar Volume", "Density",
-    "Index of Refraction", "Surface Tension", "Parachor", "Polarizability",
-    "cLogP", "TPSA"
+    "Molar Refractivity", "Polarizability",
+    "cLogP", "TPSA", "HBD / HBA", "Rotatable Bonds",
 }
+
+
+def _compute_rdbe(counts):
+    has_metal = any(el in METAL_SYMBOLS and counts.get(el, 0) > 0 for el in counts)
+    c_cnt = counts.get('C', 0) + counts.get('Si', 0)
+    if has_metal or c_cnt == 0:
+        return "N/A (organic only)"
+    h_cnt = counts.get('H', 0) + counts.get('D', 0)
+    x_cnt = counts.get('F', 0) + counts.get('Cl', 0) + counts.get('Br', 0) + counts.get('I', 0)
+    n_cnt = counts.get('N', 0) + counts.get('P', 0)
+    rdbe = c_cnt - 0.5 * (h_cnt + x_cnt) + 0.5 * n_cnt + 1.0
+    return f"{int(round(rdbe))}" if abs(rdbe - round(rdbe)) < 1e-6 else f"{rdbe:.1f}"
 
 
 def _exec_dialog(dlg):
@@ -185,19 +214,26 @@ def _build_rdkit_mol(mol):
     rw = Chem.RWMol()
     idx_map = {}
     for a in mol.atoms:
-        if getattr(a, 'symbol', '') == 'H':
+        sym = getattr(a, 'symbol', '')
+        if sym == 'H' or sym in METAL_SYMBOLS:
             continue
         try:
-            rd_a = Chem.Atom(a.symbol)
+            rd_a = Chem.Atom(sym)
         except Exception:
             return None
         if getattr(a, 'charge', 0):
             rd_a.SetFormalCharge(int(a.charge))
         idx_map[a] = rw.AddAtom(rd_a)
+    if not idx_map:
+        return None
     btype_map = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE}
     for b in mol.bonds:
         if b.atom1 in idx_map and b.atom2 in idx_map:
-            rw.AddBond(idx_map[b.atom1], idx_map[b.atom2], btype_map.get(getattr(b, 'order', 1), Chem.BondType.SINGLE))
+            rw.AddBond(
+                idx_map[b.atom1],
+                idx_map[b.atom2],
+                btype_map.get(getattr(b, 'order', 1), Chem.BondType.SINGLE),
+            )
     rm = rw.GetMol()
     try:
         Chem.SanitizeMol(rm)
@@ -206,10 +242,8 @@ def _build_rdkit_mol(mol):
         return None
 
 
-
 def _count_rotatable_bonds_fixed(mol):
-    """Count single non-ring bonds between two non-terminal heavy atoms
-    (works accurately even when hydrogens are implicit in ChemCanvas 2D drawings)."""
+    """Count single non-ring bonds between two non-terminal heavy atoms."""
     atoms = list(getattr(mol, "atoms", []))
     bonds = list(getattr(mol, "bonds", []))
     if not atoms or not bonds:
@@ -245,8 +279,7 @@ def _count_rotatable_bonds_fixed(mol):
 
     rot_count = 0
     for b in bond_list:
-        a1 = b.atom1
-        a2 = b.atom2
+        a1, a2 = b.atom1, b.atom2
         order = getattr(b, "order", 1)
         btype = str(getattr(b, "type", "")).lower()
         if order != 1 or btype in ("double", "triple", "aromatic", "delocalized"):
@@ -255,9 +288,7 @@ def _count_rotatable_bonds_fixed(mol):
             continue
         sp1 = any(getattr(ob, "order", 1) == 3 for ob in bonds if getattr(ob, "atom1", None) is a1 or getattr(ob, "atom2", None) is a1)
         sp2 = any(getattr(ob, "order", 1) == 3 for ob in bonds if getattr(ob, "atom1", None) is a2 or getattr(ob, "atom2", None) is a2)
-        if sp1 or sp2:
-            continue
-        if _in_ring(a1, a2):
+        if sp1 or sp2 or _in_ring(a1, a2):
             continue
         rot_count += 1
 
@@ -265,8 +296,7 @@ def _count_rotatable_bonds_fixed(mol):
 
 
 def _intramolecular_hbond_correction(mol, adj, bond_order_sum):
-    """Correction (+0.50 per motif, max +1.50) for vicinal 1,2-diol and
-    alpha-hydroxy/amino-carbonyl internal H-bonding motifs (XLogP3-style)."""
+    """Optional XLogP3-style intramolecular H-bond motif counter (not added to cLogP by default)."""
     oh_or_nh_carbons = set()
     carbonyl_carbons = set()
 
@@ -283,9 +313,8 @@ def _intramolecular_hbond_correction(mol, adj, bond_order_sum):
         sym = getattr(a, 'symbol', '')
         if sym in ('O', 'N') and len(adj.get(a, [])) == 1:
             nb = adj[a][0]
-            if getattr(nb, 'symbol', '') == 'C' and nb not in carbonyl_carbons:
-                if bond_order_sum[a] == 1:
-                    oh_or_nh_carbons.add(nb)
+            if getattr(nb, 'symbol', '') == 'C' and nb not in carbonyl_carbons and bond_order_sum[a] == 1:
+                oh_or_nh_carbons.add(nb)
 
     motifs = 0
     seen_pairs = set()
@@ -307,7 +336,6 @@ def compute_molecule_properties(mol):
     bond_order_sum = defaultdict(int)
     n_double = 0
     n_triple = 0
-    n_rotatable = 0
 
     heavy_atoms = [a for a in mol.atoms if getattr(a, 'symbol', '') != 'H']
     heavy_set = set(heavy_atoms)
@@ -342,11 +370,6 @@ def compute_molecule_properties(mol):
     n_heavy_edges = sum(len(adj[a]) for a in heavy_atoms) // 2
     n_rings = max(0, n_heavy_edges - len(heavy_atoms) + n_comp)
 
-    for b in mol.bonds:
-        if int(getattr(b, 'order', 1)) == 1 and b.atom1 in heavy_set and b.atom2 in heavy_set:
-            if len(adj[b.atom1]) > 1 and len(adj[b.atom2]) > 1 and n_rings == 0:
-                n_rotatable += 1
-
     for a in mol.atoms:
         sym = getattr(a, 'symbol', 'C')
         chg = int(getattr(a, 'charge', 0))
@@ -358,7 +381,7 @@ def compute_molecule_properties(mol):
                     counts[el] += cnt
                 continue
         counts[sym] += 1
-        if sym != 'H':
+        if sym != 'H' and sym not in METAL_SYMBOLS:
             bo = bond_order_sum[a]
             std_val = {'B': 3, 'C': 4, 'N': 3, 'O': 2, 'F': 1, 'Si': 4, 'P': 3, 'S': 2, 'Cl': 1, 'Br': 1, 'I': 1}.get(sym, 0)
             if sym == 'P' and bo > 3:
@@ -366,8 +389,10 @@ def compute_molecule_properties(mol):
             elif sym == 'S' and bo > 2:
                 std_val = 6 if bo > 4 else 4
             adj_val = std_val + chg if sym in ('N', 'O', 'P', 'S') else std_val - abs(chg)
-            imp_h = max(0, adj_val - bo)
-            counts['H'] += imp_h
+            counts['H'] += max(0, adj_val - bo)
+
+    has_metal = any(el in METAL_SYMBOLS and counts.get(el, 0) > 0 for el in counts)
+    c_cnt = counts.get('C', 0) + counts.get('Si', 0)
 
     fw = 0.0
     mono = 0.0
@@ -387,43 +412,15 @@ def compute_molecule_properties(mol):
             mr += a_mr * cnt
             parachor += a_para * cnt
 
-    # standard chemical drawing conventions-calibrated structural increments for MV, MR, and Parachor:
-    # Accounts for carbonyl/heteroatom H-bonding contraction in MV & Parachor and Vogel bond refractivities
-    n_carbonyl = 0
-    for b in mol.bonds:
-        if int(getattr(b, 'order', 1)) == 2:
-            syms = {getattr(b.atom1, 'symbol', ''), getattr(b.atom2, 'symbol', '')}
-            if syms == {'C', 'O'}:
-                n_carbonyl += 1
+    n_carbonyl = sum(
+        1 for b in mol.bonds
+        if int(getattr(b, 'order', 1)) == 2
+        and {getattr(b.atom1, 'symbol', ''), getattr(b.atom2, 'symbol', '')} == {'C', 'O'}
+    )
 
     mv = max(10.0, mv - 3.2 * n_rings - 1.5 * n_double - 3.0 * n_triple - 0.15 * n_carbonyl)
-    mr = max(1.0, mr + 1.58 * n_double + 2.35 * n_triple - 0.15 * n_rings - 0.98 * n_carbonyl)
     parachor = max(10.0, parachor + 19.0 * n_double + 38.0 * n_triple + 8.5 * n_rings - 9.5 * n_carbonyl)
-
-    ratio = min(0.85, max(0.05, mr / mv))
-    n_refrac = sqrt((1.0 + 2.0 * ratio) / (1.0 - ratio))
-    density = fw / mv
-    surf_tension = (parachor / mv) ** 4
-    polarizability = 0.39643 * mr
-
-    # Dielectric constant: Onsager/Clausius-Mossotti estimate for apolar/weakly polar organics;
-    # Not available for zwitterions / strong H-bond ampholytes (like amino acids) matching standard chemical drawing conventions
-    has_amine = counts.get('N', 0) > 0
-    has_acid_or_oh = counts.get('O', 0) >= 2
-    if has_amine and has_acid_or_oh:
-        dielectric_str = "Not available"
-    else:
-        eps_inf = n_refrac ** 2
-        if counts.get('O', 0) == 0 and counts.get('N', 0) == 0 and counts.get('S', 0) == 0:
-            dielectric_str = f"{eps_inf:.2f} ± 0.05"
-        else:
-            dielectric_str = "Not available"
-
-    c_cnt = counts.get('C', 0) + counts.get('Si', 0)
-    h_cnt = counts.get('H', 0) + counts.get('D', 0)
-    x_cnt = counts.get('F', 0) + counts.get('Cl', 0) + counts.get('Br', 0) + counts.get('I', 0)
-    n_cnt = counts.get('N', 0) + counts.get('P', 0)
-    rdbe = c_cnt - 0.5 * (h_cnt + x_cnt) + 0.5 * n_cnt + 1.0
+    mr_add = max(1.0, mr + 1.58 * n_double + 2.35 * n_triple - 0.15 * n_rings - 0.98 * n_carbonyl)
 
     comp_parts = []
     if fw > 0:
@@ -441,59 +438,66 @@ def compute_molecule_properties(mol):
                 comp_parts.append(f"{el}({pct:.2f}%)")
 
     rm = _build_rdkit_mol(mol)
-    hbond_corr = _intramolecular_hbond_correction(mol, adj, bond_order_sum)
-    if rm is not None:
-        clogp = Crippen.MolLogP(rm) + hbond_corr
+    if rm is not None and not has_metal:
+        clogp = Crippen.MolLogP(rm)
         tpsa = rdMolDescriptors.CalcTPSA(rm)
         hbd = rdMolDescriptors.CalcNumHBD(rm)
         hba = rdMolDescriptors.CalcNumHBA(rm)
         rot_b = rdMolDescriptors.CalcNumRotatableBonds(rm)
-        mr_rd = Crippen.MolMR(rm)
-        # Blend Crippen MR with standard chemical drawing conventions Vogel additive correction when carbonyl/heteroatoms exist
-        mr = mr_rd - 0.98 * n_carbonyl if n_carbonyl else mr_rd
-        ratio = min(0.85, max(0.05, mr / mv))
-        n_refrac = sqrt((1.0 + 2.0 * ratio) / (1.0 - ratio))
-        polarizability = 0.39643 * mr
+        mr = Crippen.MolMR(rm)
+        clogp_str = f"{clogp:.2f} (RDKit)"
+        tpsa_str = f"{tpsa:.2f} Å² (RDKit)"
+        hbd_hba_str = f"{hbd} / {hba} (RDKit)"
+        mr_str = f"{mr:.2f} cm³ (RDKit)"
     else:
         o_cnt = counts.get('O', 0)
+        n_cnt = counts.get('N', 0)
         s_cnt = counts.get('S', 0)
-        tpsa = 20.23 * o_cnt + 23.79 * n_cnt
-        clogp = 0.45 * c_cnt - 0.85 * o_cnt - 0.95 * n_cnt + 0.65 * (counts.get('Cl', 0) + counts.get('Br', 0)) + 0.35 * s_cnt + hbond_corr
-        # Count donor heavy atoms (N, O, S bearing at least 1 explicit or implicit H) per Lipinski/PubChem
-        hbd_atoms = 0
-        for a in mol.atoms:
-            sym_a = getattr(a, 'symbol', '')
-            if getattr(a, 'is_group', False):
-                if sym_a in ('OH', 'NH2', 'COOH', 'CO2H', 'CONH2', 'SO3H'):
-                    hbd_atoms += 1
-                continue
-            if sym_a in ('N', 'O', 'S'):
-                exp_h = sum(1 for nb in getattr(a, 'neighbors', []) if getattr(nb, 'symbol', '') == 'H')
-                bo_a = bond_order_sum[a]
-                std_v = {'N': 3, 'O': 2, 'S': 2}[sym_a]
-                chg_a = int(getattr(a, 'charge', 0))
-                imp_h_a = max(0, (std_v + chg_a) - bo_a)
-                if exp_h + imp_h_a > 0:
-                    hbd_atoms += 1
-        hbd = hbd_atoms
-        hba = o_cnt + n_cnt
-        rot_b = n_rotatable
+        mr = mr_add
+        clogp_str = "N/A (RDKit/organic only)" if has_metal or c_cnt == 0 else (
+            f"{0.45 * c_cnt - 0.85 * o_cnt - 0.95 * n_cnt + 0.65 * (counts.get('Cl', 0) + counts.get('Br', 0)) + 0.35 * s_cnt:.2f} (est.)"
+        )
+        tpsa_str = "N/A (inorganic)" if has_metal or c_cnt == 0 else f"{20.23 * o_cnt + 23.79 * n_cnt:.2f} Å² (est.)"
+        hbd_atoms = sum(
+            1 for a in mol.atoms
+            if getattr(a, 'symbol', '') in ('N', 'O', 'S') and bond_order_sum[a] < 3
+        )
+        hbd_hba_str = f"{hbd_atoms} / {o_cnt + n_cnt}"
+        rot_b = _count_rotatable_bonds_fixed(mol)
+        mr_str = f"{mr:.2f} cm³ (est.)"
 
-    rdbe_str = f"{int(round(rdbe))}" if abs(rdbe - round(rdbe)) < 1e-6 else f"{rdbe:.1f}"
+    polarizability = 0.39643 * mr
+    if has_metal or c_cnt == 0:
+        na_bulk = "N/A (inorganic/2D)"
+        mv_str = parachor_str = n_refrac_str = surf_str = dens_str = dielectric_str = na_bulk
+    else:
+        ratio = min(0.85, max(0.05, mr / mv))
+        n_refrac = sqrt((1.0 + 2.0 * ratio) / (1.0 - ratio))
+        density = fw / mv
+        surf_tension = (parachor / mv) ** 4
+        mv_str = f"{mv:.1f} ± 3.0 cm³ (est.)"
+        parachor_str = f"{parachor:.1f} ± 4.0 cm³ (est.)"
+        n_refrac_str = f"{n_refrac:.3f} ± 0.02 (est.)"
+        surf_str = f"{surf_tension:.1f} ± 3.0 dyne/cm (est.)"
+        dens_str = f"{density:.3f} ± 0.06 g/cm³ (est.)"
+        if counts.get('O', 0) == 0 and counts.get('N', 0) == 0 and counts.get('S', 0) == 0:
+            dielectric_str = f"{n_refrac ** 2:.2f} ± 0.05 (est.)"
+        else:
+            dielectric_str = "Not available"
 
     return {
         "Molecular Formula": _format_hill_formula(counts, net_charge),
         "Formula Weight": f"{fw:.4f}",
         "Composition": " ".join(comp_parts) if comp_parts else "N/A",
-        "Molar Refractivity": f"{mr:.2f} ± 0.3 cm³",
-        "Molar Volume": f"{mv:.1f} ± 3.0 cm³",
-        "Parachor": f"{parachor:.1f} ± 4.0 cm³",
-        "Index of Refraction": f"{n_refrac:.3f} ± 0.02",
-        "Surface Tension": f"{surf_tension:.1f} ± 3.0 dyne/cm",
-        "Density": f"{density:.3f} ± 0.06 g/cm³",
+        "Molar Refractivity": mr_str,
+        "Molar Volume": mv_str,
+        "Parachor": parachor_str,
+        "Index of Refraction": n_refrac_str,
+        "Surface Tension": surf_str,
+        "Density": dens_str,
         "Dielectric Constant": dielectric_str,
         "Polarizability": f"{polarizability:.2f} ± 0.5 10⁻²⁴cm³",
-        "RDBE": rdbe_str,
+        "RDBE": _compute_rdbe(counts),
         "Monoisotopic Mass": f"{mono:.6f} Da",
         "Nominal Mass": f"{nominal} Da",
         "Average Mass": f"{fw:.4f} Da",
@@ -503,10 +507,10 @@ def compute_molecule_properties(mol):
         "[M+H]-": f"{mono + PROTON_MASS + 2 * ELECTRON_MASS:.6f} Da",
         "[M-H]+": f"{mono - PROTON_MASS - 2 * ELECTRON_MASS:.6f} Da",
         "[M-H]-": f"{mono - PROTON_MASS:.6f} Da",
-        "cLogP": f"{clogp:.2f}",
-        "TPSA": f"{tpsa:.2f} Å²",
-        "HBD / HBA": f"{hbd} / {hba}",
-        "Rotatable Bonds": _count_rotatable_bonds_fixed(mol),
+        "cLogP": clogp_str,
+        "TPSA": tpsa_str,
+        "HBD / HBA": hbd_hba_str,
+        "Rotatable Bonds": rot_b,
     }
 
 
@@ -532,6 +536,7 @@ class PropertyResultDialog(QDialog):
         insert_btn = QPushButton("Info", self)
         self._showing_prop_info = False
         self._cached_prop_result = ""
+
         def _toggle_info_view():
             if not getattr(self, '_showing_prop_info', False):
                 self._cached_prop_result = self.editor.toPlainText()
@@ -543,6 +548,7 @@ class PropertyResultDialog(QDialog):
                 self.editor.setPlainText(getattr(self, '_cached_prop_result', ''))
                 insert_btn.setText('Info')
                 self._showing_prop_info = False
+
         insert_btn.clicked.connect(_toggle_info_view)
         btn_row.addWidget(insert_btn)
 

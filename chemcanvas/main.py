@@ -49,6 +49,7 @@ from PyQt6.QtGui import QShortcut, QKeySequence
 from floating_template import DraggableTemplateButton, MIME_TYPE, get_active_floater
 from structure_cleaner import clean_selected_structures
 from molecule_calculator import calculate_property_mode
+from periodic_table_dialog import open_periodic_table_dialog
 from molecule_exporter import attach_export_molecule_menu
 from drawing_styles import attach_drawing_style_menu
 from rapid_zoom import attach_rapid_zoom_dropdown
@@ -204,11 +205,32 @@ class Window(QMainWindow, Ui_MainWindow):
             self.vertexGrid.addWidget(btn, 1+i//4, i%4, 1,1)
             btn.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
-        groupsLabel = QLabel("Functional Groups :", self)
-        self.vertexGrid.addWidget(groupsLabel, 1+i, 0, 1,4)
-        i += 2
+        # 5th row: Fe, Zn, Cu, + (opens Periodic Table dialog)
+        extra_row = 1 + (i + 1) // 4
+        for col, atom_symbol in enumerate(('Fe', 'Zn', 'Cu')):
+            action = QAction(atom_symbol, self)
+            action.key = 'atom'
+            action.value = atom_symbol
+            action.setCheckable(True)
+            self.structureGroup.addAction(action)
+            btn = QToolButton(self.leftFrame)
+            btn.setDefaultAction(action)
+            self.vertexGrid.addWidget(btn, extra_row, col, 1, 1)
+            btn.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
-        # add funcional groups
+        ptable_btn = QToolButton(self.leftFrame)
+        ptable_btn.setText("+")
+        ptable_btn.setToolTip("More elements (Periodic Table)")
+        ptable_btn.clicked.connect(self.onOpenPeriodicTable)
+        self.vertexGrid.addWidget(ptable_btn, extra_row, 3, 1, 1)
+        ptable_btn.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+
+        next_row = extra_row + 1
+        groupsLabel = QLabel("Functional Groups :", self)
+        self.vertexGrid.addWidget(groupsLabel, next_row, 0, 1, 4)
+        next_row += 1
+
+        # add functional groups
         for j, group_formula in enumerate(grouptools_template):
             action = QAction("-"+group_formula, self)
             action.key = 'group'
@@ -219,10 +241,10 @@ class Window(QMainWindow, Ui_MainWindow):
             btn = QToolButton(self.leftFrame)
             btn.setDefaultAction(action)
             row, col = j//2, j%2
-            self.vertexGrid.addWidget(btn, i+row, 2*col, 1,2)# each button occupies 2 columns
+            self.vertexGrid.addWidget(btn, next_row+row, 2*col, 1,2) # each button occupies 2 columns
             btn.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         # stretch last row, to align buttons to top
-        self.vertexGrid.setRowStretch(i+j, 1)
+        self.vertexGrid.setRowStretch(next_row + j, 1)
 
         templatesLabel = QLabel("Templates :", self.rightFrame)
         # prevent it to expand vertically
@@ -327,7 +349,7 @@ class Window(QMainWindow, Ui_MainWindow):
                 'RDBE', 'Monoisotopic Mass', 'Nominal Mass', 'Average Mass',
                 'M+', 'M-', '[M+H]+', '[M+H]-', '[M-H]+', '[M-H]-', None,
                 'cLogP', 'TPSA', 'HBD / HBA', 'Rotatable Bonds', None,
-                'All Properties', 'Select Properties to Calculate...', 'Selected Properties'
+                'Select Properties to Calculate...', 'Selected Properties', 'All Properties'
             ]
             for _item_label in _calc_items:
                 if _item_label is None:
@@ -748,6 +770,23 @@ class Window(QMainWindow, Ui_MainWindow):
         self.selectToolByName("StructureTool")
         toolsettings['structure'] = action.value
         App.tool.on_property_change('mode', action.key)
+        
+    def onOpenPeriodicTable(self):
+        symbol = open_periodic_table_dialog(self)
+        if not symbol:
+            return
+        # Check if element already has a button in the Elements grid
+        for action in self.structureGroup.actions():
+            if getattr(action, 'key', None) == 'atom' and getattr(action, 'value', None) == symbol:
+                action.trigger()
+                return
+        # Otherwise switch StructureTool directly to the picked element
+        self.selectToolByName("StructureTool")
+        toolsettings['structure'] = symbol
+        App.tool.on_property_change('mode', 'atom')
+        if checked := self.structureGroup.checkedAction():
+            checked.setChecked(False)
+        self.showStatus(f"Active element: {symbol}")
 
     def change_StructureTool_mode(self, mode):
         """ called by StructureTool.on_property_change(),
