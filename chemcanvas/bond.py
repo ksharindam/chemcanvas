@@ -319,6 +319,9 @@ class Bond(Edge, DrawableObject):
         self._main_items = [ self.canvas.addPolygon([p0,p1,p2], color=self.color, fill=self.color) ]
 
 
+    def _draw_hashed_hashed(self):
+        return self._draw_hashed_wedge()
+
     def _draw_hashed_wedge(self):
         d = 2/3 * Settings.bold_width * self.molecule.scale_val
         p1_x, p1_y = geo.line_get_point_at_distance(self._midline, d)
@@ -344,6 +347,9 @@ class Bond(Edge, DrawableObject):
         self._main_items = [ self.canvas.addLine(self._midline, width,
                             color=self.color, cap=LineCap.square) ]
 
+
+    def _draw_hash(self):
+        return self._draw_hashed()
 
     def _draw_hashed(self):
         d = (Settings.bold_width * self.molecule.scale_val)/2

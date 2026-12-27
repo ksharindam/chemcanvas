@@ -166,7 +166,7 @@ class BondSettingsWidget(QWidget):
         layout.addWidget(self.hashSpacingSpin, 4,1,1,1)
 
     def setValues(self, values):
-        self.lengthSpin.setValue(values["bond_length"])
+        self.lengthSpin.setValue(int(round(values["bond_length"])))
         self.widthSpin.setValue(values["bond_width"])
         self.doubleBondGapSpin.setValue(values["bond_spacing"])
         self.boldWidthSpin.setValue(values["bold_width"])

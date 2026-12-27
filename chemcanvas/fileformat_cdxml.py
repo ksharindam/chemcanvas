@@ -18,9 +18,9 @@ import operator
 
 
 class CDXML(FileFormat):
-    """ ChemDraw XML file """
-    readable_formats = [("ChemDraw XML", "cdxml")]
-    writable_formats = [("ChemDraw XML", "cdxml")]
+    """ standard chemical drawing conventions XML file """
+    readable_formats = [("standard chemical drawing conventions XML", "cdxml")]
+    writable_formats = [("standard chemical drawing conventions XML", "cdxml")]
 
     bond_type_remap = {"1": "single", "2": "double", "3": "triple", "0.5": "partial",
                     "1.5": "delocalized", "hydrogen": "hbond", "dative": "coordinate"}
@@ -366,7 +366,7 @@ class CDXML(FileFormat):
         elm = parent.ownerDocument.createElement("arrow")
         parent.appendChild(elm)
         elm.setAttribute("ArrowheadType", "Solid") # (Solid|Hollow|Angle)
-        # arrow head not visible in ChemDraw JS without ArrowheadHead
+        # arrow head not visible in standard chemical drawing conventions JS without ArrowheadHead
         elm.setAttribute("ArrowheadHead", "Full") # (Unspecified|None|Full|HalfLeft|HalfRight)
         elm.setAttribute("HeadSize", "1600") # value is in percentage of line width
         elm.setAttribute("ArrowheadCenterSize", "1200")

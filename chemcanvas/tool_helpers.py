@@ -57,6 +57,8 @@ def scale_objs(objs, scale):
 
 
 
+
+
 def find_least_crowded_place_around_atom(atom, distance=10):
     atms = atom.neighbors
     if not atms:# single atom molecule
@@ -186,6 +188,7 @@ def get_delocalizations_having_atoms(atoms):
     delocalizations = []
     mols = set(a.molecule for a in atoms)
     for mol in mols:
+        if mol is None: continue
         for deloc in mol.delocalizations:
             if set(deloc.atoms) & atoms:
                 delocalizations.append(deloc)
